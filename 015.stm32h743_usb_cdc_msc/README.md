@@ -134,6 +134,7 @@ SD 卡内部已经有控制器负责磨损均衡、坏块重映射与 ECC，对�
 | `bsp/usbd_conf.c/.h` | PCD MSP、LL 回调、类实例静态池、PHY 时钟修复 |
 | `third_party/STM32_USB_Device_Library/` | ST USB 设备库（Core + CDC + MSC + CompositeBuilder） |
 | `tools/verify_usb.py` | 端到端验证脚本（U 盘读写 + 目录 + 串口回环，给 PASS/FAIL 计数） |
+| `tools/bench_usb.py` | 吞吐基准：顺序写/无缓存顺序读/4 KiB 随机改写/串口满载下的写 |
 | `docs/st_usb_msc_sync_cache.patch` | 给 ST MSC 类补 `SYNCHRONIZE CACHE`（0x35/0x91）的补丁 |
 
 ---
@@ -176,14 +177,33 @@ cmake --preset release    && cmake --build --preset release   # build/release/
 | USB 复合枚举 | Windows 设备管理器 | ✅ `USB Composite Device` + `USB 大容量存储设备`(E:) + `USB 串行设备`(COM27) |
 | 磁盘标识 | `Get-Disk` / INQUIRY | ✅ `GMac NestHub SD U`，32 044 482 560 B |
 | 8 MiB 写读完整性 | 写入 + `fsync` + 回读 SHA-256 | ✅ 一致（`f2870496…`） |
-| 顺序写吞吐 | 8 MiB 写 + `fsync` | **640 KB/s** |
-| 顺序读吞吐 | `FILE_FLAG_NO_BUFFERING` 逐字节校验 | **815 KB/s** |
+| 顺序写吞吐 | 16 MiB 写 + `fsync`，两轮 | **643 / 642 KB/s**（不随写入量退化） |
+| 顺序读吞吐 | `FILE_FLAG_NO_BUFFERING` + SHA-256 校验 | **820 KB/s**，内容一致 |
+| 4 KiB 随机改写 | 16 KiB 簇内随机 LBA（读-改-写路径） | **505 KB/s ≈ 126 IOPS** |
+| 串口双向满载时的写 | COM 1 KB 回环不停 + 写 4 MiB | **413 KB/s**，设备不掉线 |
 | 小文件 | 20 × 4 KiB 写入 + 校验 + 重命名 + 删除 | ✅ 20/20，重命名/删除生效 |
 | 目录 | 嵌套建目录 + 深层文件 + 递归删除 | ✅ |
 | 掉电持久性 | 写 200 KiB → SWD 硬复位 → 重挂载校验 | ✅ SHA-256 一致，文件完好 |
 | 虚拟串口回环 | 1 / 64 / 512 / 1024 / 2048 B 逐字节比对 | ✅ 5/5 全一致 |
 | 运行灯心跳 | SWD 采样 `GPIOG->ODR` 两次（间隔 700 ms） | ✅ bit7 由 0 翻到 1；`MODER` bit15:14 = 01（输出） |
 | USB 内核状态 | SWD 读 `GINTSTS` / `DSTS` | ✅ 插线后出现 SOF（bit3），`DSTS` 有 SOF 帧号 |
+
+### 吞吐明细（`tools/bench_usb.py --drive E: --mb 16 --rounds 2`）
+
+| 用例 | 数据量 | 耗时 | 吞吐 | 备注 |
+|---|---|---|---|---|
+| 顺序写（第 1 轮） | 16 MiB | 25.50 s | **643 KB/s** | `fsync` 落盘后计时 |
+| 顺序写（第 2 轮） | 16 MiB | 25.54 s | **642 KB/s** | 两轮一致 → 无"越写越慢" |
+| 顺序读（无缓存） | 16 MiB | 19.99 s | **820 KB/s** | SHA-256 与写入一致 |
+| 读回校验 | 16 MiB | 19.96 s | 821 KB/s | MATCH |
+| 4 KiB 随机改写 ×200 | 800 KiB | 1.58 s | **505 KB/s** | 约 126 次写/秒（16 KiB 簇的读-改-写） |
+| 写 4 MiB + 串口双向满载 | 4 MiB | 9.92 s | **413 KB/s** | 串口 1 KB 回环不停，设备不掉线 |
+| 顺序写（长写） | 32 MiB | 50.36 s | **651 KB/s** | 数据量翻倍吞吐不变，无退化 |
+| 顺序读（长读） | 32 MiB | 39.95 s | **820 KB/s** | 与 16 MiB 一致 |
+
+上限在哪里：USB 全速（12 Mbit/s）理论 1.15 MB/s，BOT 协议 + 每笔 CBW/CSW 开销后
+实测写 640 / 读 820 KB/s，已经接近这条链路的物理上限；换 OTG_HS 才能突破。
+串口满载时下降的 35% 是两个接口在分同一条 12 Mbit/s 总线，不是 SD 侧变慢。
 
 ---
 
@@ -240,6 +260,11 @@ cmake --preset release    && cmake --build --preset release   # build/release/
 10. **本机 OpenOCD 4 MHz 偶发 "unable to connect to the target"，降到 500 kHz 稳定。**
     排查时先怀疑探针速率，不要先怀疑固件 —— 连上后寄存器全部正常。
 
+11. **本机 Windows 上"对已存在的文件 `open(..., 'wb')`"会返回 `PermissionError`（ERROR_ACCESS_DENIED），
+    与固件无关。** 换一块完全无关的可移动 FAT 卷（另一台 MSC 设备）复现同样现象，
+    同时 SWD 读回 SD 层 `error_count = 0`、`recover_count = 0`（写 9622 次全成功）。
+    基准脚本因此每轮先删文件再写（`fresh()`），不要用 `O_TRUNC` 复用同一个文件。
+
 ---
 
 ## 9. 已知限制
@@ -251,8 +276,9 @@ cmake --preset release    && cmake --build --preset release   # build/release/
 3. **只在"无文件系统"时格式化**：卡里已有 FAT/FAT32/exFAT 不会被改写；
    exFAT 卷 FatFs 不支持，会挂载失败并停在 USB 启动之前（日志明确给出 `FRESULT`）。
 4. **单卷**：`FF_VOLUMES = 2`，但只使用 `0:`。
-5. **吞吐**：受 USB 全速 + BOT 协议限制（实测写 640 KB/s、读 815 KB/s）；
-   想更快只能上 OTG_HS 或换 Bulk-only 之外的方案。
+5. **吞吐**：受 USB 全速 + BOT 协议限制（实测顺序写 642 KB/s、顺序读 820 KB/s、
+   4 KiB 随机改写 505 KB/s/≈126 IOPS）；想更快只能上 OTG_HS。
+   随机小块改写要读-改-写整个 16 KiB 簇，是 FAT32 + 卡内部管理的固有代价。
 6. **USB 挂断后重新枚举**：本板 `DCTL.SDIS` 有效，靠 OTG 内核软断开即可；
    但若板子由 ST-Link 供电、Type-C 只当数据线，拔出时 D+ 会随内核复位消失，
    这一路径未做额外守护（NAND 版的 `bsp_usb_guard` 因此删除）。
