@@ -1,0 +1,37 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug (OpenOCD + ST-Link)",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "openocd",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/build/debug/h743_usb_cdc_msc.elf",
+      "configFiles": [
+        "${workspaceFolder}/openocd.cfg"
+      ],
+      "gdbPath": "arm-none-eabi-gdb",
+      "device": "STM32H743ZI",
+      "runToEntryPoint": "main",
+      "preLaunchTask": "build",
+      "showDevDebugOutput": "none",
+      "svdFile": "${workspaceFolder}/STM32H743.svd"
+    },
+    {
+      "name": "Attach (no reflash)",
+      "type": "cortex-debug",
+      "request": "attach",
+      "servertype": "openocd",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/build/debug/h743_usb_cdc_msc.elf",
+      "configFiles": [
+        "${workspaceFolder}/openocd.cfg"
+      ],
+      "gdbPath": "arm-none-eabi-gdb",
+      "device": "STM32H743ZI",
+      "showDevDebugOutput": "none",
+      "svdFile": "${workspaceFolder}/STM32H743.svd"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+--- a/Class/MSC/Src/usbd_msc_scsi.c	2026-11-17 11:39:18.353863400 +0800
++++ b/Class/MSC/Src/usbd_msc_scsi.c	2026-11-17 11:39:36.119284900 +0800
+@@ -200,6 +200,16 @@
+       ret = SCSI_ReceiveDiagnosticResults(pdev, lun, cmd);
+       break;
+ 
++    /* [local patch] SYNCHRONIZE CACHE (10) / (16).
++     * ST 的 MSC 类没有这两个命令，主机 FlushFileBuffers、安全弹出、
++     * 卸载卷时发出的 0x35 / 0x91 会得到 ILLEGAL REQUEST，被主机记为
++     * "设备不支持 flush"。本工程的介质是 SD 卡，每次 WRITE10 都已同步
++     * 写到卡上（轮询写，命令返回即数据落地），因此这里直接回成功。 */
++    case 0x35:      /* SYNCHRONIZE CACHE (10) */
++    case 0x91:      /* SYNCHRONIZE CACHE (16) */
++      ret = 0;
++      break;
++
+     default:
+       SCSI_SenseCode(pdev, lun, ILLEGAL_REQUEST, INVALID_CDB);
+       ret = -1;

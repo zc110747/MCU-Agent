@@ -1,0 +1,28 @@
+{
+  "version": 4,
+  "configurations": [
+    {
+      "name": "STM32H743",
+      "compilerPath": "arm-none-eabi-gcc.exe",
+      "compileCommands": "${workspaceFolder}/build/debug/compile_commands.json",
+      "cStandard": "c17",
+      "intelliSenseMode": "gcc-arm",
+      "includePath": [
+        "${workspaceFolder}/app",
+        "${workspaceFolder}/bsp",
+        "${workspaceFolder}/Drivers/CMSIS/Core/Include",
+        "${workspaceFolder}/sys_startup",
+        "${workspaceFolder}/Drivers/STM32H7xx_HAL_Driver/Inc",
+        "${workspaceFolder}/third_party/FatFs",
+        "${workspaceFolder}/third_party/STM32_USB_Device_Library/Core/Inc",
+        "${workspaceFolder}/third_party/STM32_USB_Device_Library/Class/CDC/Inc",
+        "${workspaceFolder}/third_party/STM32_USB_Device_Library/Class/MSC/Inc",
+        "${workspaceFolder}/third_party/STM32_USB_Device_Library/Class/CompositeBuilder/Inc"
+      ],
+      "defines": [
+        "STM32H743xx",
+        "USE_HAL_DRIVER"
+      ]
+    }
+  ]
+}
