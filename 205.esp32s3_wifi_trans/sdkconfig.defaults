@@ -1,0 +1,81 @@
+# ===========================================================================
+#  ESP32-S3 serial/SPI-to-WiFi module -- default build configuration
+#  ESP-IDF v6.1 / ESP32-S3-WROOM-1 N16R8
+# ===========================================================================
+
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# ---------------------------------------------------------------------------
+# Flash 16 MB, Quad @80 MHz (ESP32-S3-WROOM-1-N16R8)
+# ---------------------------------------------------------------------------
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# ---------------------------------------------------------------------------
+# Console on the native USB port (USB1 on the schematic is the CH343P).
+#
+#   The AT channel owns UART0.  Logs therefore go to the USB-Serial-JTAG
+#   controller on GPIO19/20, which is the board's second Type-C connector --
+#   the one that is NOT behind the CH343P.  With the console selected here,
+#   UART0 is a plain peripheral and nothing else writes to the AT channel.
+#
+#   Note: the ROM bootloader always prints on UART0 before the application
+#   runs, so a few lines of ROM banner reach the AT channel on every reset.
+#   They are consumed before the AT parser starts (uart_flush_input at init).
+# ---------------------------------------------------------------------------
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# USB PHY must stay powered for the USB-Serial-JTAG console to work while WiFi
+# is running.  The PHY costs some WiFi performance; dropping it would take the
+# console with it, and "no logs on the module that bridges your network" is a
+# worse trade than a few percent of RF throughput.
+CONFIG_ESP_PHY_ENABLE_USB=y
+
+# ---------------------------------------------------------------------------
+# PSRAM 8 MB octal.  Not required by the AT path itself, but it keeps socket
+# buffers out of internal SRAM, which is what the UART and WiFi ring buffers
+# compete for.
+# ---------------------------------------------------------------------------
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=8192
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+
+# ---------------------------------------------------------------------------
+# WiFi: the credentials are owned by cfg_store (NVS namespace "atcfg") and the
+# driver keeps its copy in RAM only.  Two owners of one password means one of
+# them survives a "restore" -- see CONFIG_ESP_WIFI_NVS_ENABLED below.
+# ---------------------------------------------------------------------------
+CONFIG_ESP_WIFI_NVS_ENABLED=n
+
+# CIPMUX=1 supports 5 links; server mode adds up to 4 accepted clients, each
+# holding a socket, plus the listening socket.  The default of 10 is too tight.
+CONFIG_LWIP_MAX_SOCKETS=16
+
+# ---------------------------------------------------------------------------
+# lwIP: keep TCP windows small enough that a +IPD frame fits one AT write and
+# the host UART is never the bottleneck for a single burst.
+# ---------------------------------------------------------------------------
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=5744
+CONFIG_LWIP_TCP_WND_DEFAULT=5744
+
+# ---------------------------------------------------------------------------
+# FreeRTOS introspection (task / stack / CPU readback from the console)
+#   Task state is the only way to tell "UART RX starved" from "AT parser stuck".
+# ---------------------------------------------------------------------------
+CONFIG_FREERTOS_USE_TRACE_FACILITY=y
+CONFIG_FREERTOS_USE_STATS_FORMATTING_FUNCTIONS=y
+CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS=y
+CONFIG_FREERTOS_VTASKLIST_INCLUDE_COREID=y

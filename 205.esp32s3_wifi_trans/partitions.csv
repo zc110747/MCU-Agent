@@ -1,0 +1,6 @@
+﻿# Name,   Type, SubType, Offset,   Size,  Flags
+# 16 MB flash.  4 MB factory slot leaves room for a future OTA pair; the AT
+# firmware itself links to roughly 1 MB.
+nvs,      data, nvs,     0x9000,   0x4000,
+phy_init, data, phy,     0xf000,   0x1000,
+factory,  app,  factory, 0x10000,  0x400000,

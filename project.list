@@ -18,5 +18,6 @@
 202.esp32s3_hw_detect
 203.esp32s3_wireless_debug
 204.esp32s3_touch_ebook
+205.esp32s3_wifi_trans
 301.ra8d1_lcd_lvgl
 302.ra8d1_lcd_nes

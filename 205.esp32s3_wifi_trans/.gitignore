@@ -1,0 +1,32 @@
+# ===== 205.esp32s3_wifi_trans =====
+# Build output and logs are generated, never committed.
+build/
+build_log.txt
+logs/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+size_report.txt
+flash_run.log
+
+# Local verification captures
+serial_*.log
+tools/__pycache__/
+
+# ---------------------------------------------------------------------------
+# Re-include what the repository root's .gitignore swallows.
+#
+# The root file carries a generic C/C++ template with two rules that are fatal
+# for an ESP-IDF project:
+#   components      -- matches every directory named "components", i.e. all of
+#                      this project's source
+#   *.BAT           -- matches on Windows case-insensitively, so "flash.bat"
+#                      is ignored too
+# 203/204/201 worked around it by adding with -f, which leaves every *future*
+# file in those paths silently untracked.  These negations are local to this
+# project and do not change the behaviour of the others.
+# ---------------------------------------------------------------------------
+!components/
+!components/**
+!*.bat
