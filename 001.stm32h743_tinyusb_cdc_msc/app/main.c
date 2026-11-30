@@ -393,8 +393,8 @@ int main(void)
     sd_trace_add(SD_TR_BOOT, 0, 0, 0);
     bsp_log_init();         /* USART1 @ 115200 8N1 debug logging */
 
-    PRINT_LOG("System Init OK\r\n");
-    PRINT_LOG("STM32H743ZIT6  SYSCLK %lu MHz  HCLK %lu MHz\r\n",
+    PRINT_LOG(LOG_INFO, "System Init OK\r\n");
+    PRINT_LOG(LOG_INFO, "STM32H743ZIT6  SYSCLK %lu MHz  HCLK %lu MHz\r\n",
     (unsigned long) (g_sysclk_hz / 1000000U),
     (unsigned long) (g_hclk_hz   / 1000000U));
 
@@ -408,7 +408,7 @@ int main(void)
     int32_t const pw = sdcache_prewarm();
     SDCACHE_STATS_T cs;
     sdcache_stats(&cs);
-    PRINT_LOG("SD cache: %lu/%lu sectors prewarmed (status %ld)\r\n",
+    PRINT_LOG(LOG_INFO, "SD cache: %lu/%lu sectors prewarmed (status %ld)\r\n",
               (unsigned long) cs.prewarm_secs, (unsigned long) cs.sectors, (long) pw);
 
     fatfs_init();           /* mount (or format+seed) the FAT volume */
@@ -446,13 +446,13 @@ void tud_mount_cb(void)
     sd_trace_add(SD_TR_MOUNT, 0, 0, 0);
     /* Also on the debug UART: gives the PC-side watcher a wall-clock anchor
      * for the ms-since-reset timeline of the trace ring. */
-    PRINT_LOG("[%lu ms] USB configured\r\n", (unsigned long) board_millis());
+    PRINT_LOG(LOG_INFO, "[%lu ms] USB configured\r\n", (unsigned long) board_millis());
 }
 void tud_umount_cb(void)
 {
     g_cdc.link = LINK_UNMOUNTED;
     sd_trace_add(SD_TR_UMOUNT, 0, 0, 0);
-    PRINT_LOG("[%lu ms] USB released\r\n", (unsigned long) board_millis());
+    PRINT_LOG(LOG_INFO, "[%lu ms] USB released\r\n", (unsigned long) board_millis());
     /* The host is gone: nothing may stay in the write-back window. */
     (void) sdcache_flush();
 }

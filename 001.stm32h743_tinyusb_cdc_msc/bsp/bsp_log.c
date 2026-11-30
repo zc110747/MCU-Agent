@@ -8,8 +8,11 @@
   *   transmit (TXE) interrupt drains the ring buffer byte-by-byte, so the
   *   caller never blocks on the UART.
   *
-  *   Ported from project 003.stm32h743_lvgl_oled (PRINT_LOG design):
-  *   - uart_write() updates the shared ring-buffer indices inside a critical
+ *   - print_log() applies a level filter (TRACE < DEBUG < INFO < WARN < ERROR
+ *     < FATAL).  The system level lives in g_log_level and defaults to
+ *     LOG_INFO, so DEBUG/TRACE stay silent until log_set_level() lowers it.
+ *     printf_log() bypasses the filter entirely.
+ *   - uart_write() updates the shared ring-buffer indices inside a critical
   *     section where the UART TX interrupt is DISABLED, so the ISR cannot
   *     race on those indices.
   *   - Only UART_IT_TXE is ever enabled; RX and error interrupts stay off.
@@ -122,17 +125,44 @@ void log_uart_init(void)
     uart_tx_enable_irq();
 }
 
+/* ---------------------------------------------------------------------------
+ * Level-filtered logging
+ * ------------------------------------------------------------------------- */
+/* System log level: messages below it are dropped.  Defaults to LOG_INFO. */
+static volatile LOG_LEVEL g_log_level = LOG_INFO;
+
+void log_set_level(LOG_LEVEL level)
+{
+    /* LOG_TRACE == 0 is the floor; the enum is unsigned, so only the ceiling
+     * needs checking (a negative cast lands above LOG_LEVEL_MAX). */
+    if (level < LOG_LEVEL_MAX)
+    {
+        g_log_level = level;
+    }
+}
+
+LOG_LEVEL log_get_level(void)
+{
+    return g_log_level;
+}
+
+/* Format into the stack buffer and queue the bytes (no level filtering). */
+static void log_vpush(const char *fmt, va_list ap)
+{
+    char buf[LOG_BUF_SIZE];
+    int32_t n = vsnprintf(buf, sizeof(buf), fmt, ap);
+    if (n < 0) return;
+    if (n > (int32_t)sizeof(buf) - 1) n = (int32_t)sizeof(buf) - 1;
+    uart_write((const uint8_t *)buf, n);
+}
+
 void vprintf_log(const char *fmt, va_list ap)
 {
 #if PRINT_LOG_ENABLE == 0
     (void)fmt; (void)ap;
     return;
 #else
-    char buf[LOG_BUF_SIZE];
-    int32_t n = vsnprintf(buf, sizeof(buf), fmt, ap);
-    if (n < 0) return;
-    if (n > (int32_t)sizeof(buf) - 1) n = (int32_t)sizeof(buf) - 1;
-    uart_write((const uint8_t *)buf, n);
+    log_vpush(fmt, ap);
 #endif
 }
 
@@ -144,7 +174,34 @@ void printf_log(const char *fmt, ...)
 #else
     va_list ap;
     va_start(ap, fmt);
-    vprintf_log(fmt, ap);
+    log_vpush(fmt, ap);
+    va_end(ap);
+#endif
+}
+
+void vprint_log(LOG_LEVEL level, const char *fmt, va_list ap)
+{
+#if PRINT_LOG_ENABLE == 0
+    (void)level; (void)fmt; (void)ap;
+    return;
+#else
+    if ((int32_t)level < (int32_t)g_log_level)
+    {
+        return;
+    }
+    log_vpush(fmt, ap);
+#endif
+}
+
+void print_log(LOG_LEVEL level, const char *fmt, ...)
+{
+#if PRINT_LOG_ENABLE == 0
+    (void)level; (void)fmt;
+    return;
+#else
+    va_list ap;
+    va_start(ap, fmt);
+    vprint_log(level, fmt, ap);
     va_end(ap);
 #endif
 }
