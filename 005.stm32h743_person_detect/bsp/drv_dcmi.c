@@ -36,17 +36,17 @@ GlobalType_t drv_dcmi_init(void)
 {
     if (drv_dcmi_ov5640_init() != RT_OK)
     {
-        PRINT_LOG("[E] ov5640 init failed\r\n");
+        PRINT_LOG(LOG_ERROR, "[E] ov5640 init failed\r\n");
         return RT_FAIL;
     }
 
     if (dcmi_config_crop() != RT_OK)
     {
-        PRINT_LOG("[E] dcmi crop config failed\r\n");
+        PRINT_LOG(LOG_ERROR, "[E] dcmi crop config failed\r\n");
         return RT_FAIL;
     }
 
-    PRINT_LOG("[I] dcmi ready: sensor %dx%d, crop %dx%d\r\n",
+    PRINT_LOG(LOG_INFO, "[I] dcmi ready: sensor %dx%d, crop %dx%d\r\n",
               OV5640_WIDTH, OV5640_HEIGHT, CAPTURE_WIDTH, CAPTURE_HEIGHT);
     return RT_OK;
 }
