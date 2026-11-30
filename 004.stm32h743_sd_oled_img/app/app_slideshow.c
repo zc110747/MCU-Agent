@@ -90,7 +90,7 @@ static GlobalType_t slideshow_scan(void)
     fr = f_opendir(&g_list.dir, SLIDESHOW_DIR);
     if (fr != FR_OK)
     {
-        PRINT_LOG("[E] opendir %s failed (fr=%d)\r\n", SLIDESHOW_DIR, (int)fr);
+        PRINT_LOG(LOG_ERROR, "[E] opendir %s failed (fr=%d)\r\n", SLIDESHOW_DIR, (int)fr);
         return RT_FAIL;
     }
 
@@ -111,12 +111,12 @@ static GlobalType_t slideshow_scan(void)
         }
         if (strlen(g_list.fno.fname) >= SLIDESHOW_MAX_NAME)
         {
-            PRINT_LOG("[W] name too long, skipped: %s\r\n", g_list.fno.fname);
+            PRINT_LOG(LOG_WARN, "[W] name too long, skipped: %s\r\n", g_list.fno.fname);
             continue;
         }
 
         strcpy(g_list.files[g_list.count], g_list.fno.fname);
-        PRINT_LOG("[I]   [%2lu] %-32s %lu bytes\r\n",
+        PRINT_LOG(LOG_INFO, "[I]   [%2lu] %-32s %lu bytes\r\n",
                   (unsigned long)g_list.count,
                   g_list.files[g_list.count],
                   (unsigned long)g_list.fno.fsize);
@@ -124,7 +124,7 @@ static GlobalType_t slideshow_scan(void)
         g_list.count++;
         if (g_list.count >= SLIDESHOW_MAX_FILES)
         {
-            PRINT_LOG("[W] file list full (%d), remaining files ignored\r\n",
+            PRINT_LOG(LOG_WARN, "[W] file list full (%d), remaining files ignored\r\n",
                       SLIDESHOW_MAX_FILES);
             break;
         }
@@ -132,7 +132,7 @@ static GlobalType_t slideshow_scan(void)
 
     f_closedir(&g_list.dir);
 
-    PRINT_LOG("[I] %lu jpeg file(s) in %s\r\n", (unsigned long)g_list.count, SLIDESHOW_DIR);
+    PRINT_LOG(LOG_INFO, "[I] %lu jpeg file(s) in %s\r\n", (unsigned long)g_list.count, SLIDESHOW_DIR);
     return (g_list.count > 0U) ? RT_OK : RT_FAIL;
 }
 
@@ -157,7 +157,7 @@ static GlobalType_t slideshow_show(uint32_t idx)
 
     bsp_oled_blit_frame(app_image_framebuffer());
 
-    PRINT_LOG("[I] [%lu/%lu] %s  %ux%u -> 1/%u -> crop %u -> 240x240  %lums\r\n",
+    PRINT_LOG(LOG_INFO, "[I] [%lu/%lu] %s  %ux%u -> 1/%u -> crop %u -> 240x240  %lums\r\n",
               (unsigned long)(idx + 1U), (unsigned long)g_list.count,
               g_list.files[idx],
               info.src_width, info.src_height,
@@ -189,7 +189,7 @@ void app_slideshow_init(void)
         return;
     }
 
-    PRINT_LOG("[I] scanning %s ...\r\n", SLIDESHOW_DIR);
+    PRINT_LOG(LOG_INFO, "[I] scanning %s ...\r\n", SLIDESHOW_DIR);
 
     if (slideshow_scan() != RT_OK)
     {
@@ -226,7 +226,7 @@ void app_slideshow_poll(void)
         }
         if (slideshow_scan() == RT_OK)
         {
-            PRINT_LOG("[I] card back online, slideshow resumed\r\n");
+            PRINT_LOG(LOG_INFO, "[I] card back online, slideshow resumed\r\n");
             g_play.ready = 1;
             (void)slideshow_show(g_list.index);
             g_play.last_tick = HAL_GetTick();
@@ -252,7 +252,7 @@ void app_slideshow_poll(void)
          */
         if (!bsp_sdcard_is_mounted())
         {
-            PRINT_LOG("[E] card lost, going back to retry mode\r\n");
+            PRINT_LOG(LOG_ERROR, "[E] card lost, going back to retry mode\r\n");
             bsp_oled_show_banner("SD CARD LOST", "reinsert the card");
             g_play.ready      = 0;
             g_play.retry_tick = HAL_GetTick();

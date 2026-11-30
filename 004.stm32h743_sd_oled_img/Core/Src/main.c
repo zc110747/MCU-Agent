@@ -52,11 +52,11 @@ int main(void)
     bsp_log_init();
 
     printf_log("\r\n\r\n");
-    PRINT_LOG("[I] ==============================================\r\n");
-    PRINT_LOG("[I]  STM32H743 SD-card JPEG slideshow\r\n");
-    PRINT_LOG("[I]  SYSCLK    : %lu Hz\r\n", (unsigned long)HAL_RCC_GetSysClockFreq());
-    PRINT_LOG("[I]  Build     : %s %s\r\n", __DATE__, __TIME__);
-    PRINT_LOG("[I] ==============================================\r\n");
+    PRINT_LOG(LOG_INFO, "[I] ==============================================\r\n");
+    PRINT_LOG(LOG_INFO, "[I]  STM32H743 SD-card JPEG slideshow\r\n");
+    PRINT_LOG(LOG_INFO, "[I]  SYSCLK    : %lu Hz\r\n", (unsigned long)HAL_RCC_GetSysClockFreq());
+    PRINT_LOG(LOG_INFO, "[I]  Build     : %s %s\r\n", __DATE__, __TIME__);
+    PRINT_LOG(LOG_INFO, "[I] ==============================================\r\n");
 
     /* Panel up first: gives immediate visual feedback that the board booted */
     bsp_oled_init();
@@ -64,7 +64,7 @@ int main(void)
     /* Storage */
     if (bsp_sdcard_mount() != RT_OK)
     {
-        PRINT_LOG("[E] SD card mount failed, halting slideshow\r\n");
+        PRINT_LOG(LOG_ERROR, "[E] SD card mount failed, halting slideshow\r\n");
         bsp_oled_show_banner("SD CARD ERROR", "check card / wiring");
     }
 
