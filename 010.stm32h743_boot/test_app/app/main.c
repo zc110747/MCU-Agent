@@ -32,24 +32,24 @@ int main(void)
 
     BSP_UART_Init();
 
-    PRINT_LOG("\r\n");
-    PRINT_LOG("========================================\r\n");
+    PRINT_LOG(LOG_INFO, "\r\n");
+    PRINT_LOG(LOG_INFO, "========================================\r\n");
     /* Print the live version slot @0x08021000 so a successful upgrade is
        unmistakable (the slot is part of the flashed image). */
     {
         const uint8_t *app_ver = (const uint8_t *)0x08021000UL;
-        PRINT_LOG("  STM32H743 TEST APP  v%u.%u.%u.%u\r\n",
+        PRINT_LOG(LOG_INFO, "  STM32H743 TEST APP  v%u.%u.%u.%u\r\n",
                         app_ver[0], app_ver[1], app_ver[2], app_ver[3]);
     }
-    PRINT_LOG("  (bootloader jumped here @0x08020000)\r\n");
-    PRINT_LOG("========================================\r\n");
+    PRINT_LOG(LOG_INFO, "  (bootloader jumped here @0x08020000)\r\n");
+    PRINT_LOG(LOG_INFO, "========================================\r\n");
 
     BSP_LED_Init();
 
     while (1) {
         BSP_LED_Toggle();
         HAL_Delay(LED_BLINK_MS);          /* 1000 ms => 1 Hz heartbeat */
-        PRINT_LOG(" app alive @1Hz\r\n");
+        PRINT_LOG(LOG_INFO, " app alive @1Hz\r\n");
     }
 }
 

@@ -126,18 +126,45 @@ void log_uart_init(void)
     uart_tx_enable_irq();
 }
 
-void vprintf_log(const char *fmt, va_list ap)
+/* ---------------------------------------------------------------------------
+ * Level filter.  g_log_level is the minimum severity that reaches the UART
+ * and the RAM mirror; everything below it is dropped before formatting.
+ * ------------------------------------------------------------------------- */
+static volatile LOG_LEVEL g_log_level = LOG_INFO;
+
+void log_set_level(LOG_LEVEL level)
 {
-#if PRINT_LOG_ENABLE == 0
-    (void)fmt; (void)ap;
-    return;
-#else
+    /* LOG_TRACE == 0 is the floor; the enum is unsigned, so only the ceiling
+     * needs checking (a negative cast lands above LOG_LEVEL_MAX). */
+    if (level < LOG_LEVEL_MAX)
+    {
+        g_log_level = level;
+    }
+}
+
+LOG_LEVEL log_get_level(void)
+{
+    return g_log_level;
+}
+
+/* Format, mirror into the RAM log and queue (no level filtering). */
+static void log_vpush(const char *fmt, va_list ap)
+{
     char buf[LOG_BUF_SIZE];
     int n = vsnprintf(buf, sizeof(buf), fmt, ap);
     if (n < 0) return;
     if (n > (int)sizeof(buf) - 1) n = (int)sizeof(buf) - 1;
     BSP_UART_LogMirror(buf, (uint32_t)n);
     uart_write((const uint8_t *)buf, n);
+}
+
+void vprintf_log(const char *fmt, va_list ap)
+{
+#if PRINT_LOG_ENABLE == 0
+    (void)fmt; (void)ap;
+    return;
+#else
+    log_vpush(fmt, ap);
 #endif
 }
 
@@ -149,7 +176,34 @@ void printf_log(const char *fmt, ...)
 #else
     va_list ap;
     va_start(ap, fmt);
-    vprintf_log(fmt, ap);
+    log_vpush(fmt, ap);
+    va_end(ap);
+#endif
+}
+
+void vprint_log(LOG_LEVEL level, const char *fmt, va_list ap)
+{
+#if PRINT_LOG_ENABLE == 0
+    (void)level; (void)fmt; (void)ap;
+    return;
+#else
+    if ((int)level < (int)g_log_level)
+    {
+        return;
+    }
+    log_vpush(fmt, ap);
+#endif
+}
+
+void print_log(LOG_LEVEL level, const char *fmt, ...)
+{
+#if PRINT_LOG_ENABLE == 0
+    (void)level; (void)fmt;
+    return;
+#else
+    va_list ap;
+    va_start(ap, fmt);
+    vprint_log(level, fmt, ap);
     va_end(ap);
 #endif
 }

@@ -142,5 +142,5 @@ void tud_umount_cb(void)
 /* Host mounted the MSC volume: report so the console shows the enumerating host. */
 void tud_mount_cb(void)
 {
-    PRINT_LOG(" USB MSC mounted by host (Quad I/O active)\r\n");
+    PRINT_LOG(LOG_INFO, " USB MSC mounted by host (Quad I/O active)\r\n");
 }

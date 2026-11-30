@@ -45,29 +45,29 @@ int main(void)
 
     BSP_UART_Init();
 
-    PRINT_LOG("\r\n");
-    PRINT_LOG("========================================================\r\n");
-    PRINT_LOG(" STM32H743 Bootloader  (QSPI U-Disk + secure upgrade)\r\n");
-    PRINT_LOG("========================================================\r\n");
-    PRINT_LOG(" CPU Clock : %lu MHz\r\n", (unsigned long)(SystemCoreClock / 1000000UL));
+    PRINT_LOG(LOG_INFO, "\r\n");
+    PRINT_LOG(LOG_INFO, "========================================================\r\n");
+    PRINT_LOG(LOG_INFO, " STM32H743 Bootloader  (QSPI U-Disk + secure upgrade)\r\n");
+    PRINT_LOG(LOG_INFO, "========================================================\r\n");
+    PRINT_LOG(LOG_INFO, " CPU Clock : %lu MHz\r\n", (unsigned long)(SystemCoreClock / 1000000UL));
 
     if (BSP_QSPI_Init() != QSPI_OK) {
-        PRINT_LOG(" QSPI init FAILED\r\n");
+        PRINT_LOG(LOG_ERROR, " QSPI init FAILED\r\n");
         Error_Handler();
     }
-    PRINT_LOG(" QSPI initialised (HAL indirect mode)\r\n");
+    PRINT_LOG(LOG_INFO, " QSPI initialised (HAL indirect mode)\r\n");
 
     BSP_LED_Init();
-    PRINT_LOG(" LED fast blink started (PG7, 200 ms)\r\n");
+    PRINT_LOG(LOG_INFO, " LED fast blink started (PG7, 200 ms)\r\n");
 
     /* Copy the flash-write engine from FLASH into AXI SRAM before any
        erase/program call (the CPU must not fetch from bank1 while bank1 is being
        written, and must not execute from DTCM which is data-only on Cortex-M7). */
-    PRINT_LOG("[BOOT] relocating flash engine to AXI SRAM...\r\n");
+    PRINT_LOG(LOG_INFO, "[BOOT] relocating flash engine to AXI SRAM...\r\n");
     BFLASH_Relocate();
 
     /* 1. Process any upgrade package on the QSPI U-disk. */
-    PRINT_LOG("[BOOT] checking QSPI volume for upgrade package...\r\n");
+    PRINT_LOG(LOG_INFO, "[BOOT] checking QSPI volume for upgrade package...\r\n");
     BSP_Upgrade_Check();
 
     /* 2. Validate app and either count down to a jump or stay in U-disk mode. */
@@ -139,7 +139,7 @@ static void SystemClock_Config(void)
 /* -------------------------------------------------------------------------- */
 void Error_Handler(void)
 {
-    PRINT_LOG("!!! Error_Handler triggered !!!\r\n");
+    PRINT_LOG(LOG_FATAL, "!!! Error_Handler triggered !!!\r\n");
     __disable_irq();
     while (1) {
     }
@@ -148,7 +148,7 @@ void Error_Handler(void)
 #ifdef USE_FULL_ASSERT
 void assert_failed(uint8_t *file, uint32_t line)
 {
-    PRINT_LOG("ASSERT failed: %s:%lu\r\n", file, line);
+    PRINT_LOG(LOG_FATAL, "ASSERT failed: %s:%lu\r\n", file, line);
     while (1) {}
 }
 #endif
