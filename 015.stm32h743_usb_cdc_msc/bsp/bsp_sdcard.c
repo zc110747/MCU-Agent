@@ -182,7 +182,7 @@ int bsp_sdcard_read(uint32_t lba, uint8_t *buf, uint32_t count)
         (sd_wait_transfer(timeout) != 0))
     {
         s_info.error_count++;
-        PRINT_LOG("[SD  ] read fail lba=%lu n=%lu err=0x%08lX\r\n",
+        PRINT_LOG(LOG_ERROR, "[SD  ] read fail lba=%lu n=%lu err=0x%08lX\r\n",
                   (unsigned long)lba, (unsigned long)count,
                   (unsigned long)hsd1.ErrorCode);
         sd_recover();
@@ -213,7 +213,7 @@ int bsp_sdcard_write(uint32_t lba, const uint8_t *buf, uint32_t count)
         (sd_wait_transfer(timeout) != 0))
     {
         s_info.error_count++;
-        PRINT_LOG("[SD  ] write fail lba=%lu n=%lu err=0x%08lX\r\n",
+        PRINT_LOG(LOG_ERROR, "[SD  ] write fail lba=%lu n=%lu err=0x%08lX\r\n",
                   (unsigned long)lba, (unsigned long)count,
                   (unsigned long)hsd1.ErrorCode);
         sd_recover();

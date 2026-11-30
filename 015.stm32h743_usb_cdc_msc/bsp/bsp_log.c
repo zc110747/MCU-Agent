@@ -125,6 +125,27 @@ void bsp_log_write(const char *data, int len)
     (void)ring_push((const uint8_t *)data, len);
 }
 
+/* ---------------------------------------------------------------------------
+ * Level filter.  g_log_level is the minimum severity that reaches the ring;
+ * everything below it is dropped before formatting.
+ * ------------------------------------------------------------------------- */
+static volatile LOG_LEVEL g_log_level = LOG_INFO;
+
+void log_set_level(LOG_LEVEL level)
+{
+    /* LOG_TRACE == 0 is the floor; the enum is unsigned, so only the ceiling
+     * needs checking (a negative cast lands above LOG_LEVEL_MAX). */
+    if (level < LOG_LEVEL_MAX)
+    {
+        g_log_level = level;
+    }
+}
+
+LOG_LEVEL log_get_level(void)
+{
+    return g_log_level;
+}
+
 void printf_log(const char *fmt, ...)
 {
 #if (PRINT_LOG_ENABLE == 0)
@@ -147,6 +168,47 @@ void printf_log(const char *fmt, ...)
         n = (int)sizeof(buf) - 1;
     }
     (void)ring_push((const uint8_t *)buf, n);
+#endif
+}
+
+void vprint_log(LOG_LEVEL level, const char *fmt, va_list ap)
+{
+#if (PRINT_LOG_ENABLE == 0)
+    (void)level;
+    (void)fmt;
+    (void)ap;
+#else
+    if ((int)level < (int)g_log_level)
+    {
+        return;
+    }
+
+    char buf[LOG_BUF_SIZE];
+    int  n = vsnprintf(buf, sizeof(buf), fmt, ap);
+
+    if (n <= 0)
+    {
+        return;
+    }
+    if (n > (int)sizeof(buf) - 1)
+    {
+        n = (int)sizeof(buf) - 1;
+    }
+    (void)ring_push((const uint8_t *)buf, n);
+#endif
+}
+
+void print_log(LOG_LEVEL level, const char *fmt, ...)
+{
+#if (PRINT_LOG_ENABLE == 0)
+    (void)level;
+    (void)fmt;
+#else
+    va_list ap;
+
+    va_start(ap, fmt);
+    vprint_log(level, fmt, ap);
+    va_end(ap);
 #endif
 }
 

@@ -100,13 +100,13 @@ static FRESULT app_format(void)
     opt.au_size = 0U;       /* 0 = let FatFs pick a legal cluster size */
 
     res = f_mkfs(s_drive, &opt, s_mkfs_work, sizeof(s_mkfs_work));
-    PRINT_LOG("[FAT ] f_mkfs(FAT32) -> %s\r\n", app_fres_str(res));
+    PRINT_LOG(LOG_INFO, "[FAT ] f_mkfs(FAT32) -> %s\r\n", app_fres_str(res));
 
     if (res != FR_OK)
     {
         opt.fmt = FM_ANY;
         res = f_mkfs(s_drive, &opt, s_mkfs_work, sizeof(s_mkfs_work));
-        PRINT_LOG("[FAT ] f_mkfs(auto)  -> %s\r\n", app_fres_str(res));
+        PRINT_LOG(LOG_INFO, "[FAT ] f_mkfs(auto)  -> %s\r\n", app_fres_str(res));
     }
     return res;
 }
@@ -127,7 +127,7 @@ static int app_selftest(void)
     res = f_open(&file, APP_SELFTEST_FILE, FA_CREATE_ALWAYS | FA_WRITE);
     if (res != FR_OK)
     {
-        PRINT_LOG("[TEST] f_open(w) = %s\r\n", app_fres_str(res));
+        PRINT_LOG(LOG_INFO, "[TEST] f_open(w) = %s\r\n", app_fres_str(res));
         return -1;
     }
 
@@ -140,7 +140,7 @@ static int app_selftest(void)
         res = f_write(&file, s_st_wr, APP_SELFTEST_CHUNK, &bw);
         if ((res != FR_OK) || (bw != APP_SELFTEST_CHUNK))
         {
-            PRINT_LOG("[TEST] f_write = %s (%u/%u)\r\n",
+            PRINT_LOG(LOG_INFO, "[TEST] f_write = %s (%u/%u)\r\n",
                       app_fres_str(res), (unsigned int)bw, (unsigned int)APP_SELFTEST_CHUNK);
             (void)f_close(&file);
             return -2;
@@ -149,14 +149,14 @@ static int app_selftest(void)
 
     if (f_close(&file) != FR_OK)
     {
-        PRINT_LOG("[TEST] f_close(w) failed\r\n");
+        PRINT_LOG(LOG_ERROR, "[TEST] f_close(w) failed\r\n");
         return -3;
     }
 
     res = f_open(&file, APP_SELFTEST_FILE, FA_READ);
     if (res != FR_OK)
     {
-        PRINT_LOG("[TEST] f_open(r) = %s\r\n", app_fres_str(res));
+        PRINT_LOG(LOG_INFO, "[TEST] f_open(r) = %s\r\n", app_fres_str(res));
         return -4;
     }
 
@@ -167,7 +167,7 @@ static int app_selftest(void)
         res = f_read(&file, s_st_rd, APP_SELFTEST_CHUNK, &br);
         if ((res != FR_OK) || (br != APP_SELFTEST_CHUNK))
         {
-            PRINT_LOG("[TEST] f_read = %s (%u/%u)\r\n",
+            PRINT_LOG(LOG_INFO, "[TEST] f_read = %s (%u/%u)\r\n",
                       app_fres_str(res), (unsigned int)br, (unsigned int)APP_SELFTEST_CHUNK);
             (void)f_close(&file);
             return -5;
@@ -179,7 +179,7 @@ static int app_selftest(void)
 
             if (s_st_rd[i] != expect)
             {
-                PRINT_LOG("[TEST] verify fail @ round %lu offset %lu: 0x%02X != 0x%02X\r\n",
+                PRINT_LOG(LOG_ERROR, "[TEST] verify fail @ round %lu offset %lu: 0x%02X != 0x%02X\r\n",
                           (unsigned long)round, (unsigned long)i,
                           (unsigned int)s_st_rd[i], (unsigned int)expect);
                 (void)f_close(&file);
@@ -192,7 +192,7 @@ static int app_selftest(void)
 
     if (f_unlink(APP_SELFTEST_FILE) != FR_OK)
     {
-        PRINT_LOG("[TEST] f_unlink failed\r\n");
+        PRINT_LOG(LOG_ERROR, "[TEST] f_unlink failed\r\n");
         return -7;
     }
     return 0;
@@ -212,13 +212,13 @@ int app_init(void)
     FATFS   *pfs   = NULL;
     int      rc;
 
-    (void)PRINT_LOG("\r\n==============================================\r\n");
-    (void)PRINT_LOG(" GMac NestHub :: SD Virtual Disk (MSC + FatFs)\r\n");
-    (void)PRINT_LOG(" SDMMC1 4-bit / USB FS composite (MSC+CDC)\r\n");
-    (void)PRINT_LOG(" SYSCLK %lu MHz  HCLK %lu MHz\r\n",
+    (void)PRINT_LOG(LOG_INFO, "\r\n==============================================\r\n");
+    (void)PRINT_LOG(LOG_INFO, " GMac NestHub :: SD Virtual Disk (MSC + FatFs)\r\n");
+    (void)PRINT_LOG(LOG_INFO, " SDMMC1 4-bit / USB FS composite (MSC+CDC)\r\n");
+    (void)PRINT_LOG(LOG_INFO, " SYSCLK %lu MHz  HCLK %lu MHz\r\n",
                     (unsigned long)(bsp_sysclk_hz() / 1000000U),
                     (unsigned long)(bsp_hclk_hz() / 1000000U));
-    (void)PRINT_LOG("==============================================\r\n");
+    (void)PRINT_LOG(LOG_INFO, "==============================================\r\n");
 
     /* ---------- 1. SD card ---------- */
     bsp_led_poll();
@@ -228,45 +228,45 @@ int app_init(void)
 
     if (rc != 0)
     {
-        (void)PRINT_LOG("[SD  ] init FAILED (no card / no answer)\r\n");
-        (void)PRINT_LOG("[BOOT] 存储不可用，USB 不启动\r\n");
+        (void)PRINT_LOG(LOG_ERROR, "[SD  ] init FAILED (no card / no answer)\r\n");
+        (void)PRINT_LOG(LOG_ERROR, "[BOOT] 存储不可用，USB 不启动\r\n");
         return -1;
     }
 
     info = storage_info();
     card = bsp_sdcard_info();
-    (void)PRINT_LOG("[SD  ] type=%s  csd=%lu\r\n",
+    (void)PRINT_LOG(LOG_INFO, "[SD  ] type=%s  csd=%lu\r\n",
                     bsp_sdcard_type_str(),
                     (unsigned long)card->card_version);
-    (void)PRINT_LOG("[SD  ] sectors=%lu  (%lu MiB)  init=%lu ms\r\n",
+    (void)PRINT_LOG(LOG_INFO, "[SD  ] sectors=%lu  (%lu MiB)  init=%lu ms\r\n",
                     (unsigned long)info->sector_count,
                     (unsigned long)info->capacity_mb,
                     (unsigned long)card->init_ms);
-    (void)PRINT_LOG("[BOOT] sd ready in %lu ms\r\n", (unsigned long)elapsed);
+    (void)PRINT_LOG(LOG_INFO, "[BOOT] sd ready in %lu ms\r\n", (unsigned long)elapsed);
 
     /* ---------- 2. Mount, format when needed ---------- */
     bsp_led_poll();
     t0  = HAL_GetTick();
     res = f_mount(&s_fs, s_drive, 1);
-    (void)PRINT_LOG("[FAT ] mount %s -> %s\r\n", s_drive, app_fres_str(res));
+    (void)PRINT_LOG(LOG_INFO, "[FAT ] mount %s -> %s\r\n", s_drive, app_fres_str(res));
 
     if (res == FR_NO_FILESYSTEM)
     {
-        (void)PRINT_LOG("[FAT ] 卡内无 FatFs 文件系统，开始格式化 ...\r\n");
+        (void)PRINT_LOG(LOG_WARN, "[FAT ] 卡内无 FatFs 文件系统，开始格式化 ...\r\n");
         res = app_format();
         if (res != FR_OK)
         {
-            (void)PRINT_LOG("[BOOT] 格式化失败，USB 不启动\r\n");
+            (void)PRINT_LOG(LOG_ERROR, "[BOOT] 格式化失败，USB 不启动\r\n");
             return -2;
         }
         res = f_mount(&s_fs, s_drive, 1);
-        (void)PRINT_LOG("[FAT ] remount %s -> %s\r\n", s_drive, app_fres_str(res));
+        (void)PRINT_LOG(LOG_INFO, "[FAT ] remount %s -> %s\r\n", s_drive, app_fres_str(res));
     }
     elapsed = HAL_GetTick() - t0;
 
     if (res != FR_OK)
     {
-        (void)PRINT_LOG("[BOOT] 挂载失败（%s），USB 不启动\r\n", app_fres_str(res));
+        (void)PRINT_LOG(LOG_ERROR, "[BOOT] 挂载失败（%s），USB 不启动\r\n", app_fres_str(res));
         return -3;
     }
 
@@ -275,7 +275,7 @@ int app_init(void)
         uint32_t clus_kb = (uint32_t)pfs->csize / 2U;   /* csize counts 512 B */
         uint32_t free_mb = (uint32_t)(((uint64_t)nfree * pfs->csize * 512U) >> 20);
 
-        (void)PRINT_LOG("[FAT ] FAT%u  cluster=%lu KB  free=%lu MiB  (%lu ms)\r\n",
+        (void)PRINT_LOG(LOG_INFO, "[FAT ] FAT%u  cluster=%lu KB  free=%lu MiB  (%lu ms)\r\n",
                         (unsigned int)pfs->fs_type,
                         (unsigned long)clus_kb,
                         (unsigned long)free_mb,
@@ -290,25 +290,25 @@ int app_init(void)
 
     if (rc != 0)
     {
-        (void)PRINT_LOG("[TEST] write/read 8KB verify -> FAIL rc=%d\r\n", rc);
-        (void)PRINT_LOG("[BOOT] 自检失败，USB 不启动\r\n");
+        (void)PRINT_LOG(LOG_ERROR, "[TEST] write/read 8KB verify -> FAIL rc=%d\r\n", rc);
+        (void)PRINT_LOG(LOG_ERROR, "[BOOT] 自检失败，USB 不启动\r\n");
         return -4;
     }
-    (void)PRINT_LOG("[TEST] write/read 8KB verify -> PASS (%lu ms)\r\n",
+    (void)PRINT_LOG(LOG_INFO, "[TEST] write/read 8KB verify -> PASS (%lu ms)\r\n",
                     (unsigned long)elapsed);
 
     /* ---------- 4. Hand the volume over to USB ---------- */
     (void)f_mount(NULL, s_drive, 0);
-    (void)PRINT_LOG("[FAT ] unmounted (卷交由 USB 主机独占)\r\n");
+    (void)PRINT_LOG(LOG_INFO, "[FAT ] unmounted (卷交由 USB 主机独占)\r\n");
 
-    (void)PRINT_LOG("[USB ] starting composite device (MSC + CDC) ...\r\n");
+    (void)PRINT_LOG(LOG_INFO, "[USB ] starting composite device (MSC + CDC) ...\r\n");
     MX_USB_DEVICE_Init();
 
     /* Same cable carries a virtual COM port; the application currently echoes
      * whatever the host sends (see app_vcom.c). */
     vcom_init();
 
-    (void)PRINT_LOG("[USB ] ready: %lu MiB 可移动磁盘 + 虚拟串口\r\n",
+    (void)PRINT_LOG(LOG_INFO, "[USB ] ready: %lu MiB 可移动磁盘 + 虚拟串口\r\n",
                     (unsigned long)(((uint64_t)storage_sector_count() * STORAGE_SECTOR_SIZE) >> 20));
     return 0;
 }
