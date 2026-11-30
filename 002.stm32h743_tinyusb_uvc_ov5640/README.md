@@ -50,6 +50,24 @@ USB FS 等时传输 (UVC)  →  主机
 | DCMI_PIXCLK | PA6 | |
 | DCMI_VSYNC | PG9 | |
 | DCMI_D0..D7 | PC6, PC7, PG10, PG11, PE4, PD3, PE5, PE6 | 8-bit 并行总线 |
+| 调试串口 | PA9 (TX) / PA10 (RX) | USART1，115200 8N1；ST-Link 虚拟串口直连 |
+
+### 调试串口（`bsp/bsp_log.c`）
+
+- `bsp_log_init()` 自己完成 USART1 的 GPIO（PA9/PA10，AF7）+ 外设初始化，
+  不依赖 CubeMX 的 `huart1` / `HAL_UART_MspInit()`；初始化后先打横幅。
+- `PRINT_LOG(level, fmt, ...)` → `print_log()`，**按等级过滤**：
+  `LOG_TRACE < LOG_DEBUG < LOG_INFO < LOG_WARN < LOG_ERROR < LOG_FATAL`，
+  系统等级默认 `LOG_INFO`（`log_set_level()` 可运行时改），
+  低于等级的调用在格式化之前就返回。
+- 非阻塞：格式化进 256 B 栈缓冲 → 1 KB TX 环形缓冲 → `USART1_IRQHandler()`
+  里的 `log_uart_tx_irq()` 逐字节排空。`printf_log()` 不过滤，始终输出。
+- 已插桩：启动横幅（SYSCLK/HCLK）、相机各阶段失败原因（I2C4/ReadID/芯片 ID/
+  sensor 表/DCMI）、USB mount/umount/suspend/resume、host commit（间隔与 fps）、
+  streaming 起停、tx 超时丢帧。
+- 故障处理**故意不打印**：`fault_capture()` 在 handler 模式死循环，
+  优先级更低的 USART1 中断永远进不来，只会输出一个字节然后截断；
+  故障仍走 RAM 遥测（`g_fault_id`/`g_fault_cfsr` 等，SWD 读）。
 
 ### 内存布局
 
@@ -251,6 +269,7 @@ Y≈7↔120（17 倍差），同时抓「同步快照」与「非同步拷贝」
 ├── bsp/                      # 板级 / 外设驱动
 │   ├── bsp_board.c           # 时钟树、MPU、D-Cache、LED
 │   ├── bsp_camera.c          # OV5640 + DCMI + DMA + 快照 / 撕裂修复
+│   ├── bsp_log.c/.h          # USART1 调试台（PA9/PA10 115200 8N1，分级 PRINT_LOG）
 │   ├── sys_prob.c/.h         # SWD 调试探针（CAM_DIAGNOSTICS 宏开关，默认关闭）
 │   ├── bsp_ov5640_ref.c      # 参考驱动移植（替代 ST BSP 表）
 │   ├── usb_descriptors.c     # UVC 描述符

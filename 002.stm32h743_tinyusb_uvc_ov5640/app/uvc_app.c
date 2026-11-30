@@ -31,6 +31,7 @@
 
 #include "uvc_app.h"
 #include "bsp_camera.h"
+#include "bsp_log.h"
 #include "usb_descriptors.h"
 #include "tusb.h"
 
@@ -263,10 +264,16 @@ void uvc_app_task(void)
 
         if (!s_uvc.streaming)
         {
+            PRINT_LOG(LOG_INFO, "[UVC ] host stopped streaming (%lu frames sent)\r\n",
+                      (unsigned long)s_uvc.frames_sent);
             pipeline_reset(true); /* host closed the stream */
         }
         else
         {
+            PRINT_LOG(LOG_INFO, "[UVC ] host started streaming: %lu us interval,"
+                                 " %s\r\n",
+                      (unsigned long)(s_uvc.interval_100ns / 10UL),
+                      s_uvc.camera_ok ? "OV5640 capture" : "test pattern");
             pipeline_reset(false);
             s_uvc.next_frame_ms = now;
         }
@@ -289,6 +296,10 @@ void uvc_app_task(void)
         s_uvc.tx_timeouts++;
         s_uvc.frames_dropped++;
         s_uvc.tx_busy = false;
+        PRINT_LOG(LOG_WARN, "[UVC ] tx timeout, frame dropped"
+                            " (timeouts %lu, dropped %lu)\r\n",
+                  (unsigned long)s_uvc.tx_timeouts,
+                  (unsigned long)s_uvc.frames_dropped);
     }
 
     /* ---- 3. Keep the capture pipeline alive ----
@@ -301,6 +312,11 @@ void uvc_app_task(void)
             if (bsp_camera_start_continuous(s_fb) == CAM_OK)
             {
                 s_uvc.cam_running = true;
+                PRINT_LOG(LOG_INFO, "[CAM ] continuous capture started\r\n");
+            }
+            else
+            {
+                PRINT_LOG(LOG_ERROR, "[CAM ] continuous capture refused\r\n");
             }
         }
         /* bsp_camera_service() itself runs from the super-loop in main.c so that
@@ -366,11 +382,14 @@ void tud_mount_cb(void)
 {
     s_uvc.usb_mounted = 1;
     s_uvc.usb_mount_count++;
+    PRINT_LOG(LOG_INFO, "[USB ] configured by host (mount #%lu)\r\n",
+              (unsigned long)s_uvc.usb_mount_count);
 }
 
 void tud_umount_cb(void)
 {
     s_uvc.usb_mounted = 0;
+    PRINT_LOG(LOG_INFO, "[USB ] host detached\r\n");
 }
 
 void tud_suspend_cb(bool remote_wakeup_en)
@@ -378,6 +397,7 @@ void tud_suspend_cb(bool remote_wakeup_en)
     (void)remote_wakeup_en;
     s_uvc.usb_mounted = 0;
     s_uvc.usb_suspend_count++;
+    PRINT_LOG(LOG_INFO, "[USB ] bus suspended\r\n");
 
     /* Any isochronous transfer in flight dies with the bus. Clearing the flags
      * here means we do not have to wait out the watchdog after a resume. */
@@ -387,6 +407,7 @@ void tud_suspend_cb(bool remote_wakeup_en)
 void tud_resume_cb(void)
 {
     s_uvc.usb_mounted = 1;
+    PRINT_LOG(LOG_INFO, "[USB ] bus resumed\r\n");
 }
 
 /* Called once the whole frame has been shifted out to the host. */
@@ -412,6 +433,18 @@ int tud_video_commit_cb(uint_fast8_t ctl_idx, uint_fast8_t stm_idx,
     {
         s_uvc.interval_100ns = parameters->dwFrameInterval;
     }
+
+    /* dwFrameInterval is in 100 ns units: 333333 == 30 fps.
+     * (video_probe_and_commit_control_t carries format/frame indices only -
+     * the width/height live in the frame descriptor, not in this struct.) */
+    PRINT_LOG(LOG_INFO, "[UVC ] host commit: format %u frame %u,"
+                         " interval %lu us (~%lu fps)\r\n",
+              (unsigned)parameters->bFormatIndex,
+              (unsigned)parameters->bFrameIndex,
+              (unsigned long)(s_uvc.interval_100ns / 10UL),
+              (unsigned long)(s_uvc.interval_100ns != 0U
+                                  ? (10000000UL / s_uvc.interval_100ns)
+                                  : 0UL));
 
     /* Restart the pipeline for the new settings. */
     pipeline_reset(true);

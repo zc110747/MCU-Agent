@@ -24,6 +24,7 @@
 #include "main.h"
 #include "bsp_board.h"
 #include "bsp_camera.h"
+#include "bsp_log.h"
 #include "uvc_app.h"
 #include "tusb.h"
 
@@ -97,6 +98,18 @@ int main(void)
     bsp_clock_config();
     SystemCoreClockUpdate();
 
+    /* Debug console on USART1 (PA9/PA10, 115200 8N1). First thing that can
+     * talk: everything below reports progress, and every later failure is
+     * visible without a debugger. */
+    bsp_log_init();
+    PRINT_LOG(LOG_INFO, "\r\n");
+    PRINT_LOG(LOG_INFO, "================================================\r\n");
+    PRINT_LOG(LOG_INFO, " STM32H743ZIT6 - OV5640 -> USB UVC camera\r\n");
+    PRINT_LOG(LOG_INFO, " SYSCLK %lu MHz  HCLK %lu MHz\r\n",
+              (unsigned long)(HAL_RCC_GetSysClockFreq() / 1000000UL),
+              (unsigned long)(HAL_RCC_GetHCLKFreq() / 1000000UL));
+    PRINT_LOG(LOG_INFO, "================================================\r\n");
+
     bsp_led_init();
     bsp_led_set(true);
 
@@ -106,7 +119,15 @@ int main(void)
     s_app.cam_id     = bsp_camera_get_id();
     if (s_app.cam_status == CAM_OK)
     {
+        PRINT_LOG(LOG_INFO, "[CAM ] OV5640 ready, chip id 0x%04lX\r\n",
+                  (unsigned long)s_app.cam_id);
         bsp_camera_link_dma_callbacks();
+    }
+    else
+    {
+        PRINT_LOG(LOG_ERROR, "[CAM ] bring-up failed (status %d, id 0x%04lX)"
+                             " - streaming a test pattern\r\n",
+                  (int)s_app.cam_status, (unsigned long)s_app.cam_id);
     }
 
     board_usb_init();
@@ -118,6 +139,7 @@ int main(void)
     tusb_init(BOARD_TUD_RHPORT, &usb_init);
 
     uvc_app_init(s_app.cam_status == CAM_OK);
+    PRINT_LOG(LOG_INFO, "[USB ] device stack started (OTG_FS, rhport 0)\r\n");
 
     bsp_led_set(false);
 

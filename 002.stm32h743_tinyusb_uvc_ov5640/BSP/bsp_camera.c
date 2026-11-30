@@ -30,6 +30,7 @@
  */
 
 #include "bsp_camera.h"
+#include "bsp_log.h"
 #include "sys_prob.h"
 #include "ov5640.h"
 #include "bsp_ov5640_ref.h"
@@ -319,6 +320,7 @@ cam_status_t bsp_camera_init(void)
 
     if (cam_i2c_init() != 0)
     {
+        PRINT_LOG(LOG_ERROR, "[CAM ] I2C4 bus init failed (PF14/PF15)\r\n");
         return CAM_ERR_I2C;
     }
 
@@ -331,14 +333,19 @@ cam_status_t bsp_camera_init(void)
 
     if (OV5640_RegisterBusIO(&ov5640_obj, &io) != OV5640_OK)
     {
+        PRINT_LOG(LOG_ERROR, "[CAM ] OV5640_RegisterBusIO failed\r\n");
         return CAM_ERR_I2C;
     }
     if (OV5640_ReadID(&ov5640_obj, &ov5640_id) != OV5640_OK)
     {
+        PRINT_LOG(LOG_ERROR, "[CAM ] OV5640_ReadID failed - no answer on I2C4\r\n");
         return CAM_ERR_I2C;
     }
     if (ov5640_id != OV5640_CHIP_ID)
     {
+        PRINT_LOG(LOG_ERROR, "[CAM ] unexpected chip id 0x%04lX (expected 0x%04X)",
+                  (unsigned long)ov5640_id, (unsigned)OV5640_CHIP_ID);
+        PRINT_LOG(LOG_ERROR, " - wrong sensor or bad SCCB wiring\r\n");
         return CAM_ERR_ID;
     }
     /* The ST BSP tables are not used: OV5640_R320x240 programs a horizontal
@@ -348,10 +355,12 @@ cam_status_t bsp_camera_init(void)
      * the sensor streaming (0x3008 = 0x02 is the last write). */
     if (ov5640_ref_init() != 0)
     {
+        PRINT_LOG(LOG_ERROR, "[CAM ] ov5640_ref_init failed - no pixel clock\r\n");
         return CAM_ERR_SENSOR;
     }
     if (cam_dcmi_init() != CAM_OK)
     {
+        PRINT_LOG(LOG_ERROR, "[CAM ] DCMI + DMA2_Stream1 init failed\r\n");
         return CAM_ERR_DCMI;
     }
 

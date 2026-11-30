@@ -56,6 +56,7 @@ set(BSP_SOURCES
     bsp/ov5640/ov5640_reg.c
     bsp/bsp_board.c
     bsp/bsp_camera.c
+    bsp/bsp_log.c
     bsp/bsp_ov5640_ref.c
     bsp/usb_descriptors.c
 )

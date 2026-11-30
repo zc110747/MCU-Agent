@@ -439,6 +439,11 @@
               <FilePath>..\bsp\bsp_camera.c</FilePath>
             </File>
             <File>
+              <FileName>bsp_log.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\bsp\bsp_log.c</FilePath>
+            </File>
+            <File>
               <FileName>bsp_ov5640_ref.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\bsp\bsp_ov5640_ref.c</FilePath>

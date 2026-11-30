@@ -7,14 +7,19 @@
 
 #include "main.h"
 #include "bsp_camera.h"
+#include "bsp_log.h"
 #include "tusb.h"
 
 /* ==========================================================================
  * Fault telemetry
  *
- * There is no UART on this board, so every fault records what happened into
- * plain RAM. Read g_fault_id over SWD ("mdw" in OpenOCD) to find out whether
- * the CPU died and why, instead of guessing from a frozen PC.
+ * Every fault records what happened into plain RAM. Read g_fault_id over SWD
+ * ("mdw" in OpenOCD) to find out whether the CPU died and why.
+ *
+ * Deliberately NOT printed over the USART1 console: the log path is
+ * non-blocking (TX ring drained by the TXE interrupt), and a lower-priority
+ * USART1 IRQ can never run while fault_capture() spins in handler mode, so
+ * only the first byte would go out and the line would be truncated.
  * ========================================================================== */
 volatile uint32_t g_fault_id   = 0; /* 0 = no fault, see FAULT_* below */
 volatile uint32_t g_fault_cfsr = 0; /* SCB->CFSR  */
@@ -104,4 +109,11 @@ void DMA2_Stream1_IRQHandler(void)
 void OTG_FS_IRQHandler(void)
 {
     tud_int_handler(0);
+}
+
+/* USART1 (PA9/PA10) - debug console: drain the PRINT_LOG TX ring, one byte
+ * per TXE event. */
+void USART1_IRQHandler(void)
+{
+    log_uart_tx_irq();
 }
