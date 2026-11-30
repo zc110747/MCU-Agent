@@ -697,9 +697,11 @@ Glyph Cache 按 Unicode/Glyph ID 管理已栅格化的字符；再次使用时�
 
 ### 9.2 架构
 ```
-PRINT_LOG(fmt, ...) ─► printf_log() ─► vsnprintf(栈缓冲 256B) ─► uart_write()
+PRINT_LOG(level, fmt, ...) ─► print_log(level,...) ─► 级别过滤(>= 系统等级) ─► vsnprintf(栈缓冲 256B) ─► uart_write()
 uart_write() ─► 写入 TX 环形缓冲(1024B) ─► USART1 TXE 中断逐字节发送（非阻塞）
 ```
+- **日志等级**：`LOG_TRACE < LOG_DEBUG < LOG_INFO < LOG_WARN < LOG_ERROR < LOG_FATAL`，
+  系统等级默认 `LOG_INFO`，可用 `log_set_level()` 运行时修改；`printf_log()` 不过滤、始终输出。
 - **编译期零成本关闭**：`PRINT_LOG_ENABLE=0` 时宏展开为 `((void)0)`，函数体早返回，零 FLASH / UART 开销。
 - **不重入 newlib `printf`/`_write`**：自带 `vsnprintf` + `uart_write`，无并发踩锁风险。
 

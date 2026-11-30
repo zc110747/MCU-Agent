@@ -83,7 +83,8 @@
 
 - 原 `bsp/logger.h` 的 `PRINT_LOG` 宏体是被注释掉的（等于日志全空，而 `printf` 走 ITM/SWO）。
 - 按 004 工程方案替换为 `bsp/bsp_log.c|h`：**USART1 + TX 环形缓冲 + TXE 中断非阻塞**。
-- `PRINT_LOG(fmt, ...)` 签名与 004 一致；级别与 `\r\n` 由调用点自带（`[I]/[W]/[E]`），13 处调用点已同步改写。
+- `PRINT_LOG(level, fmt, ...)` 走 `print_log()`，级别与 `\r\n` 仍由调用点自带；系统等级默认
+  `LOG_INFO`（`log_set_level()` 可运行时改），`printf_log()` 不过滤、始终输出。13 处调用点已同步加等级。
 - `printf()` 的 `_write()` 重定向统一到 USART1；`syscalls.c` 里的 ITM/SWO 存桩已移除。
 
 ---
@@ -154,7 +155,7 @@ FLASH **315,640 B / 2 MB (15.05%)** — Debug；**316,016 B (15.07%)** — Relea
 | 项 | 说明 |
 |---|---|
 | 硬件 | USART1 PA9(TX)/PA10(RX)，115200-8-N-1，时钟 D2PCLK2 |
-| 写入 | `PRINT_LOG(fmt, ...)` → `printf_log()` → 1024B TX 环形缓冲（不阻塞） |
+| 写入 | `PRINT_LOG(level, fmt, ...)` → `print_log()` → 级别过滤 → 1024B TX 环形缓冲（不阻塞） |
 | 排空 | `USART1_IRQHandler()` → `log_uart_tx_irq()`，每次 TXE 推一字节 |
 | 关闭 | `-DPRINT_LOG_ENABLE=OFF` → `PRINT_LOG` 展开为 `((void)0)`，无任何 UART 流量与运行时开销 |
 | 缓冲安全 | 写入时关 `UART_IT_TXE`，ISR 不会并发改索引；仅启用 TXE，RX/错误中断全关 |

@@ -41,7 +41,9 @@
 
 ## 2.1 日志接口（bsp/bsp_log.c）
 
-应用代码统一用 `PRINT_LOG(fmt, ...)` 输出，**不要**直接调 `BSP_UART_*`。
+应用代码统一用 `PRINT_LOG(level, fmt, ...)` 输出，**不要**直接调 `BSP_UART_*`。
+系统等级默认 `LOG_INFO`（`log_set_level()` 可运行时修改），低于等级的调用在格式化前丢弃；
+`printf_log()` 不做过滤，始终输出并进入 SWD 可回读的 RAM 镜像。
 
 | 特性 | 说明 |
 |------|------|
