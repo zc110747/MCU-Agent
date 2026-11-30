@@ -33,9 +33,19 @@
 
 - 一份源码同时供 GCC 与 MDK 使用；`_write()` 重定向用
   `#if defined(__GNUC__) && !defined(__ARMCC_VERSION)` 守卫。
-- `PRINT_LOG(fmt, ...)` 是**两参**形式（bsp_log）；旧的 `logger.h` 是四参
-  `PRINT_LOG(LEVEL, tick, fmt, ...)` —— 迁移时需降参。
+- `PRINT_LOG(level, fmt, ...)` 是**三参**形式（2026-11-30 起）：宏体
+  `print_log((LOG_LEVEL)level, fmt, ##__VA_ARGS__);` —— **自带尾分号**，
+  只能当语句用，禁止塞进无花括号 `if/else` 的 body。旧的
+  `logger.h` 是四参 `PRINT_LOG(LEVEL, tick, fmt, ...)`。
+- 等级：`LOG_TRACE<LOG_DEBUG<LOG_INFO<LOG_WARN<LOG_ERROR<LOG_FATAL`，
+  系统等级 `g_log_level` 默认 `LOG_INFO`，`log_set_level()` 运行时改；
+  判据是 `level >= 系统等级`（不是 `>`）。`printf_log()` **不过滤**，
+  留给必须无条件输出的场合（010 的 SWD RAM 镜像、004/010 的 assert 打印）。
+- 调用点分派口径：失败分支 `LOG_ERROR`、不断输出会被当静默故障的
+  致命/停机分支与调试指令回复 `LOG_FATAL`、其余 `LOG_INFO`。
+  源码自带 `[E]/[W]/[I]` 前缀的工程（004/005）按前缀机械映射。
 - API：`bsp_log_init()` / `bsp_log_write()` / `printf_log()` / `vprintf_log()` /
+  `print_log()` / `vprint_log()` / `log_set_level()` / `log_get_level()` /
   `log_uart_tx_irq()`。TX 环形缓冲 1024 B。
 - 删掉定义外设 handle 的文件（如 `drv_uart.c` 定义 `huart1`）时，
   **必须把 handle 定义搬到 `main.c`**，否则链接期才报 `undefined reference to huart1`。
@@ -48,6 +58,10 @@
   挂起判据：进程存在但 build_log.htm 迟迟不生成 + Objects 目录时间戳不动 →
   `taskkill //PID <pid> //F` 后带全路径重跑。
 - uvprojx 与 uvoptx 的 `<GroupName>` 必须**两侧同步改**；只改一侧 UV4 构建可能异常。
+- ⚠️ **先确认 target 名再传 `-t`**：`grep "<TargetName>"`。008 的两个 target 叫
+  `Debug` / `Release`（不是 `stm32h743`），传错名字时 UV4 返回 **exit 3**
+  但仍构建当前激活 target，build_log 里照样是 `0 Error(s)` ——
+  只看日志会以为成功，只看退出码会以为失败。判据：名字对 + exit 0 + 日志末行 0/0。
 - 成败以 build_log.htm 末行 `0 Error(s), 0 Warning(s)` 为准（stdout 不一定回显）。
 - 半主机验证：`fromelf --text -c Objects/*.axf | grep -c " BKPT"` 期望 0。
 - 004 工程 GCC 构建必须走 CMakePresets：`cmake --preset release` + `cmake --build --preset release`
