@@ -19,8 +19,35 @@ extern "C" {
 #define PRINT_LOG_ENABLE 1
 #endif
 
+/* ===========================================================================
+ *  Log levels, ascending severity.
+ *  A message is printed only when its level is >= the system level.
+ * ========================================================================= */
+typedef enum
+{
+    LOG_TRACE = 0,
+    LOG_DEBUG,
+    LOG_INFO,
+    LOG_WARN,
+    LOG_ERROR,
+    LOG_FATAL,
+    LOG_LEVEL_MAX,
+} LOG_LEVEL;
+
+/** Set the system log level (default LOG_INFO); lower levels are dropped. */
+void log_set_level(LOG_LEVEL level);
+
+/** Get the current system log level. */
+LOG_LEVEL log_get_level(void);
+
+/** Level-filtered formatted log (main context only, never blocks). */
+void print_log(LOG_LEVEL level, const char *fmt, ...);
+
+/* Same, with an explicit va_list (for wrappers). */
+void vprint_log(LOG_LEVEL level, const char *fmt, va_list ap);
+
 /**
- * @brief  Crash-safe formatted log for the bare-metal STM32H743 build.
+ * @brief  Unconditional formatted log (NO level filtering).
  *         Formats into a stack buffer and pushes the result into a TX ring
  *         buffer; a USART1 transmit (TXE) interrupt drains the ring in the
  *         background, so the call never blocks on the UART.  No RTOS
@@ -50,13 +77,16 @@ void bsp_uart_write(const uint8_t *data, int len);
 
 /**
  * @brief  The recommended logging macro for application code.
- *         - When PRINT_LOG_ENABLE == 1 it expands to printf_log(...).
+ *         - When PRINT_LOG_ENABLE == 1 it expands to print_log(level, ...).
  *         - When PRINT_LOG_ENABLE == 0 it expands to nothing (compiled out).
+ *
+ * @note   Use it as a statement (PRINT_LOG(...) already ends with ';'), and do
+ *         not put it in an unbraced if/else body.
  */
 #if PRINT_LOG_ENABLE
-  #define PRINT_LOG(fmt, ...)   printf_log(fmt, ##__VA_ARGS__)
+  #define PRINT_LOG(level, fmt, ...)   print_log((LOG_LEVEL)level, fmt, ##__VA_ARGS__);
 #else
-  #define PRINT_LOG(fmt, ...)   ((void)0)
+  #define PRINT_LOG(level, fmt, ...)   ((void)0);
 #endif
 
 #ifdef __cplusplus

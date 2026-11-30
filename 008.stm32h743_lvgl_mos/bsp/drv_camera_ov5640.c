@@ -498,20 +498,20 @@ GlobalType_t drv_camera_ov5640_init(void)
     chip_id = drv_dcmi_ov5640_read_id();
     if (chip_id != DCMI_OV5640_ID)
     {
-        PRINT_LOG("[CAM ] OV5640 not found (id=0x%04X)\r\n", chip_id);
+        PRINT_LOG(LOG_ERROR, "[CAM ] OV5640 not found (id=0x%04X)\r\n", chip_id);
         return RT_FAIL;
     }
-    PRINT_LOG("[CAM ] OV5640 detected (id=0x%04X)\r\n", chip_id);
+    PRINT_LOG(LOG_INFO, "[CAM ] OV5640 detected (id=0x%04X)\r\n", chip_id);
 
     if (dcmi_ov5640_regs_config() != RT_OK)
     {
-        PRINT_LOG("[CAM ] regs_config failed\r\n");
+        PRINT_LOG(LOG_ERROR, "[CAM ] regs_config failed\r\n");
         return RT_FAIL;
     }
 
     if (dcmi_ov5640_set_framsize(OV5640_WIDTH, OV5640_HEIGHT) != RT_OK)
     {
-        PRINT_LOG("[CAM ] set_framsize failed\r\n");
+        PRINT_LOG(LOG_ERROR, "[CAM ] set_framsize failed\r\n");
         return RT_FAIL;
     }
 
@@ -524,10 +524,10 @@ GlobalType_t drv_camera_ov5640_init(void)
      * bring-up - the sensor still streams a live preview.  (Mirrors #002,
      * which never loads this firmware.) */
     if (dcmi_ov5640_download_firmware() != RT_OK) {
-        PRINT_LOG("[CAM ] warning: AF firmware download failed (non-fatal)\r\n");
+        PRINT_LOG(LOG_WARN, "[CAM ] warning: AF firmware download failed (non-fatal)\r\n");
     }
 
-    PRINT_LOG("ov5640 camera init success!\r\n");
+    PRINT_LOG(LOG_INFO, "ov5640 camera init success!\r\n");
     return RT_OK;
 }
 

@@ -447,13 +447,13 @@ int img_decode_file(const char *path, img_info_t *info, const char **reason)
 
     if (rc == 0)
     {
-        PRINT_LOG("[IMG ] %s %s %dx%d -> %dx%d (%lu B)\r\n",
+        PRINT_LOG(LOG_INFO, "[IMG ] %s %s %dx%d -> %dx%d (%lu B)\r\n",
                path, info->format, info->src_w, info->src_h,
                info->out_w, info->out_h, (unsigned long)info->bytes);
     }
     else
     {
-        PRINT_LOG("[IMG ] %s failed: %s\r\n", path, *reason);
+        PRINT_LOG(LOG_ERROR, "[IMG ] %s failed: %s\r\n", path, *reason);
     }
 
     return rc;
