@@ -123,13 +123,30 @@ void log_uart_init(void)
     uart_tx_enable_irq();
 }
 
-void vprintf_log(const char *fmt, va_list ap)
+/* ---------------------------------------------------------------------------
+ * 等级过滤
+ *  系统等级默认 LOG_INFO：DEBUG/TRACE 默认不输出，log_set_level() 可下探。
+ *  printf_log() 不过滤，用于必须输出的场合。
+ * ------------------------------------------------------------------------- */
+static volatile LOG_LEVEL g_log_level = LOG_INFO;
+
+void log_set_level(LOG_LEVEL level)
 {
-#if PRINT_LOG_ENABLE == 0
-    (void)fmt;
-    (void)ap;
-    return;
-#else
+    /* LOG_TRACE == 0 是下界；枚举是无符号的，只需检查上界 */
+    if (level < LOG_LEVEL_MAX)
+    {
+        g_log_level = level;
+    }
+}
+
+LOG_LEVEL log_get_level(void)
+{
+    return g_log_level;
+}
+
+/* 格式化并推入环形缓冲（不做等级过滤） */
+static void log_vpush(const char *fmt, va_list ap)
+{
     char buf[LOG_BUF_SIZE];
     int  n = vsnprintf(buf, sizeof(buf), fmt, ap);
     if (n < 0)
@@ -137,6 +154,16 @@ void vprintf_log(const char *fmt, va_list ap)
     if (n > (int)sizeof(buf) - 1)
         n = (int)sizeof(buf) - 1;
     uart_write((const uint8_t *)buf, n);
+}
+
+void vprintf_log(const char *fmt, va_list ap)
+{
+#if PRINT_LOG_ENABLE == 0
+    (void)fmt;
+    (void)ap;
+    return;
+#else
+    log_vpush(fmt, ap);
 #endif
 }
 
@@ -148,7 +175,37 @@ void printf_log(const char *fmt, ...)
 #else
     va_list ap;
     va_start(ap, fmt);
-    vprintf_log(fmt, ap);
+    log_vpush(fmt, ap);
+    va_end(ap);
+#endif
+}
+
+void vprint_log(LOG_LEVEL level, const char *fmt, va_list ap)
+{
+#if PRINT_LOG_ENABLE == 0
+    (void)level;
+    (void)fmt;
+    (void)ap;
+    return;
+#else
+    if ((int)level < (int)g_log_level)
+    {
+        return;
+    }
+    log_vpush(fmt, ap);
+#endif
+}
+
+void print_log(LOG_LEVEL level, const char *fmt, ...)
+{
+#if PRINT_LOG_ENABLE == 0
+    (void)level;
+    (void)fmt;
+    return;
+#else
+    va_list ap;
+    va_start(ap, fmt);
+    vprint_log(level, fmt, ap);
     va_end(ap);
 #endif
 }

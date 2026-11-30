@@ -165,7 +165,7 @@ static void boot_timer_cb(lv_timer_t *timer)
     {
         /* Fonts are warm (or the engine never needed them): show page 0 and
          * pin its glyphs, then start the periodic rotation. */
-        PRINT_LOG("[BOOT] done: pending0=%lu pending=%lu elapsed=%lu engine=%d\r\n",
+        PRINT_LOG(LOG_INFO, "[BOOT] done: pending0=%lu pending=%lu elapsed=%lu engine=%d\r\n",
                   (unsigned long)s_boot_pending0, (unsigned long)pending,
                   (unsigned long)elapsed, (int)lv_font_provider_engine());
         lv_scr_load(s_pages[0]);
@@ -189,10 +189,10 @@ void app_ui_create(void)
     /* Build the two rotating pages off-screen first so their labels enqueue
      * the glyph preload; the boot page waits for that queue to drain. */
     s_pages[0] = ui_page_info_build();
-    PRINT_LOG("[BOOT] after info build: pending=%lu\r\n",
+    PRINT_LOG(LOG_INFO, "[BOOT] after info build: pending=%lu\r\n",
               (unsigned long)lv_font_provider_preload_pending());
     s_pages[1] = ui_page_font_build();
-    PRINT_LOG("[BOOT] after font build: pending=%lu\r\n",
+    PRINT_LOG(LOG_INFO, "[BOOT] after font build: pending=%lu\r\n",
               (unsigned long)lv_font_provider_preload_pending());
     s_boot_pending0 = lv_font_provider_preload_pending();
 

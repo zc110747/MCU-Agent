@@ -195,11 +195,11 @@ static GlobalType_t harmony_scan(void)
     res = f_opendir(&dir, HARMONY_FONT_DIR);
     if (res != FR_OK)
     {
-        PRINT_LOG("[TTF ] %s: opendir failed (%d)\r\n", HARMONY_FONT_DIR, (int)res);
+        PRINT_LOG(LOG_ERROR, "[TTF ] %s: opendir failed (%d)\r\n", HARMONY_FONT_DIR, (int)res);
         return RT_FAIL;
     }
 
-    PRINT_LOG("[TTF ] scanning %s\r\n", HARMONY_FONT_DIR);
+    PRINT_LOG(LOG_INFO, "[TTF ] scanning %s\r\n", HARMONY_FONT_DIR);
 
     for (;;)
     {
@@ -221,7 +221,7 @@ static GlobalType_t harmony_scan(void)
             continue; /* not a font file, not interesting */
         }
 
-        PRINT_LOG("[TTF ]   %-40s %8lu B  score %d\r\n",
+        PRINT_LOG(LOG_INFO, "[TTF ]   %-40s %8lu B  score %d\r\n",
                   fno.fname, (unsigned long)fno.fsize, sc);
 
         if (sc > best_score)
@@ -237,7 +237,7 @@ static GlobalType_t harmony_scan(void)
 
     if (best_score == 0)
     {
-        PRINT_LOG("[TTF ] no .ttf / .ttc found\r\n");
+        PRINT_LOG(LOG_ERROR, "[TTF ] no .ttf / .ttc found\r\n");
         return RT_FAIL;
     }
 
@@ -249,7 +249,7 @@ static GlobalType_t harmony_scan(void)
         int n = snprintf(g_harmony.path, sizeof(g_harmony.path), "%s/%s", HARMONY_FONT_DIR, g_harmony.file);
         if ((n < 0) || ((size_t)n >= sizeof(g_harmony.path)))
         {
-            PRINT_LOG("[TTF ] path too long\r\n");
+            PRINT_LOG(LOG_ERROR, "[TTF ] path too long\r\n");
             return RT_FAIL;
         }
     }
@@ -369,7 +369,7 @@ GlobalType_t lv_font_harmony_init(void)
     memset(g_harmony.slots, 0, sizeof(g_harmony.slots));
 
 #if HARMONY_TTF_AVAILABLE == 0
-    PRINT_LOG("[TTF ] disabled: LV_USE_TINY_TTF / LV_TINY_TTF_FILE_SUPPORT is 0\r\n");
+    PRINT_LOG(LOG_ERROR, "[TTF ] disabled: LV_USE_TINY_TTF / LV_TINY_TTF_FILE_SUPPORT is 0\r\n");
     return RT_FAIL;
 #else
     {
@@ -380,7 +380,7 @@ GlobalType_t lv_font_harmony_init(void)
             return RT_FAIL;
         }
 
-        PRINT_LOG("[TTF ] %s (%lu B)\r\n", g_harmony.file, (unsigned long)g_harmony.file_bytes);
+        PRINT_LOG(LOG_INFO, "[TTF ] %s (%lu B)\r\n", g_harmony.file, (unsigned long)g_harmony.file_bytes);
 
         for (i = 0u; i < HARMONY_SIZES; i++)
         {
@@ -393,7 +393,7 @@ GlobalType_t lv_font_harmony_init(void)
 
             if (ttf == NULL)
             {
-                PRINT_LOG("[TTF ]   %2u px: create FAILED\r\n", (unsigned)s_sizes[i]);
+                PRINT_LOG(LOG_ERROR, "[TTF ]   %2u px: create FAILED\r\n", (unsigned)s_sizes[i]);
                 continue;
             }
 
@@ -416,7 +416,7 @@ GlobalType_t lv_font_harmony_init(void)
             g_harmony.font[i].dsc                 = &g_harmony.fdsc[i];
             g_harmony.font[i].fallback            = gbk_fallback(s_sizes[i]);
 
-            PRINT_LOG("[TTF ]   %2u px: line %d, base %d (%lu ms)\r\n",
+            PRINT_LOG(LOG_INFO, "[TTF ]   %2u px: line %d, base %d (%lu ms)\r\n",
                       (unsigned)s_sizes[i],
                       (int)g_harmony.font[i].line_height, (int)g_harmony.font[i].base_line,
                       (unsigned long)((uint32_t)HAL_GetTick() - t0));
@@ -424,7 +424,7 @@ GlobalType_t lv_font_harmony_init(void)
 
         if (ok == 0u)
         {
-            PRINT_LOG("[TTF ] no usable font size - falling back to GBK\r\n");
+            PRINT_LOG(LOG_ERROR, "[TTF ] no usable font size - falling back to GBK\r\n");
             return RT_FAIL;
         }
 

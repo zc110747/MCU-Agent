@@ -186,7 +186,7 @@ static void log_resident(void)
 
     lvgl_font_get_resident(&r);
 
-    PRINT_LOG("[FONT]   index in RAM %lu B = tables %lu + L1 %lu + pages %lu\r\n",
+    PRINT_LOG(LOG_INFO, "[FONT]   index in RAM %lu B = tables %lu + L1 %lu + pages %lu\r\n",
               (unsigned long)r.total_bytes,
               (unsigned long)r.table_bytes,
               (unsigned long)r.l1_bytes,
@@ -194,19 +194,19 @@ static void log_resident(void)
 
     if (r.page_resident != 0u)
     {
-        PRINT_LOG("[FONT]   pages resident: %lu B of a %lu B pool -> "
+        PRINT_LOG(LOG_INFO, "[FONT]   pages resident: %lu B of a %lu B pool -> "
                   "NOT_FOUND costs 0 SD reads\r\n",
                   (unsigned long)r.page_needed,
                   (unsigned long)lvgl_font_page_pool_bytes());
     }
     else
     {
-        PRINT_LOG("[FONT]   pages on card: need %lu B, pool %lu B\r\n",
+        PRINT_LOG(LOG_INFO, "[FONT]   pages on card: need %lu B, pool %lu B\r\n",
                   (unsigned long)r.page_needed,
                   (unsigned long)r.page_capacity);
     }
 
-    PRINT_LOG("[FONT]   entries stay on card: %lu B\r\n",
+    PRINT_LOG(LOG_INFO, "[FONT]   entries stay on card: %lu B\r\n",
               (unsigned long)r.entry_bytes);
 }
 
@@ -217,20 +217,20 @@ static GlobalType_t start_ctf(void)
 
     if (lv_font_provider_locate(ctf_path, ttf_path, (uint32_t)sizeof(ctf_path)) != RT_OK)
     {
-        PRINT_LOG("[FONT] CTF: no index under %s\r\n", CTF_FONT_DIR);
+        PRINT_LOG(LOG_ERROR, "[FONT] CTF: no index under %s\r\n", CTF_FONT_DIR);
         return RT_FAIL;
     }
 
     if (lvgl_font_engine_init(ctf_path, ttf_path) != RT_OK)
     {
-        PRINT_LOG("[FONT] CTF: %s unusable\r\n", ctf_path);
+        PRINT_LOG(LOG_ERROR, "[FONT] CTF: %s unusable\r\n", ctf_path);
         return RT_FAIL;
     }
 
     s_engine = FONT_ENGINE_CTF;
-    PRINT_LOG("[FONT] engine: CTF index + TTF\r\n");
-    PRINT_LOG("[FONT]   ctf  %s\r\n", ctf_path);
-    PRINT_LOG("[FONT]   ttf  %s\r\n", ttf_path);
+    PRINT_LOG(LOG_INFO, "[FONT] engine: CTF index + TTF\r\n");
+    PRINT_LOG(LOG_INFO, "[FONT]   ctf  %s\r\n", ctf_path);
+    PRINT_LOG(LOG_INFO, "[FONT]   ttf  %s\r\n", ttf_path);
     log_resident();
     return RT_OK;
 }
@@ -245,7 +245,7 @@ GlobalType_t lv_font_provider_init(void)
 #endif
 
     s_engine = FONT_ENGINE_GBK;
-    PRINT_LOG("[FONT] engine: GBK bitmaps\r\n");
+    PRINT_LOG(LOG_INFO, "[FONT] engine: GBK bitmaps\r\n");
     return RT_FAIL;
 }
 
