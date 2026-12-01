@@ -94,3 +94,8 @@ assert
 components
 managed_components
 *.BAT
+# The one-click build scripts must stay in the repository: a fresh checkout
+# without them cannot be built. Note the rule above is written uppercase, and
+# ignore matching is case-insensitive on Windows, so it also swallowed
+# build_oneclick.bat for every project that had not been added before.
+!build_oneclick.bat
