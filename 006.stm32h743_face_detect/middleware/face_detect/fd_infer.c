@@ -207,13 +207,13 @@ void fd_init(void)
 
     if (worst > FD_SCRATCH_BYTES)
     {
-        PRINT_LOG(LOG_ERROR, "fd: scratch too small, need %ld have %d",
+        PRINT_LOG(LOG_ERROR, "fd: scratch too small, need %ld have %d\r\n",
                   (long)worst, FD_SCRATCH_BYTES);
         s_ready = 0;
         return;
     }
 
-    PRINT_LOG(LOG_INFO, "fd: %d+%d layers, arena %d B, scratch %ld/%d B",
+    PRINT_LOG(LOG_INFO, "fd: %d+%d layers, arena %d B, scratch %ld/%d B\r\n",
               (int)FD_NUM_BACKBONE, (int)FD_NUM_HEADS,
               (int)(2 * FD_ARENA_HALF), (long)worst, FD_SCRATCH_BYTES);
     s_ready = 1;
@@ -457,7 +457,7 @@ GlobalType_t fd_run(fd_result_t *res)
         dst = s_arena[half];
         if (fd_run_layer(&fd_backbone[i], cur, dst) != ARM_MATH_SUCCESS)
         {
-            PRINT_LOG(LOG_ERROR, "fd: layer %s failed",
+            PRINT_LOG(LOG_ERROR, "fd: layer %s failed\r\n",
                       fd_backbone[i].name);
             return RT_FAIL;
         }
@@ -470,7 +470,7 @@ GlobalType_t fd_run(fd_result_t *res)
         fd_run_layer(&fd_heads[1], cur, s_wh)  != ARM_MATH_SUCCESS ||
         fd_run_layer(&fd_heads[2], cur, s_off) != ARM_MATH_SUCCESS)
     {
-        PRINT_LOG(LOG_ERROR, "fd: head failed");
+        PRINT_LOG(LOG_ERROR, "fd: head failed\r\n");
         return RT_FAIL;
     }
 

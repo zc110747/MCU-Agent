@@ -520,7 +520,7 @@ GlobalType_t drv_dcmi_ov5640_init(void)
         return RT_FAIL;
     }
     
-    PRINT_LOG(LOG_INFO, "ov5640 camera init success!");    
+    PRINT_LOG(LOG_INFO, "ov5640 camera init success!\r\n");    
     return RT_OK;
 }
 

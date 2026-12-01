@@ -116,13 +116,13 @@ static void fatal_screen(const char *msg);
 /* ------------------------------------------------------------------- init */
 GlobalType_t app_face_init(void)
 {
-    PRINT_LOG(LOG_INFO, "=== STM32H743 face detect (%s) ===",
+    PRINT_LOG(LOG_INFO, "=== STM32H743 face detect (%s) ===\r\n",
               APP_ENABLE_DETECT ? "camera + NN" : "camera preview only");
 
     /* 1. Panel first, so later failures have somewhere to be reported. */
     if (driver_spi_oled_init() != RT_OK)
     {
-        PRINT_LOG(LOG_ERROR, "oled init failed");
+        PRINT_LOG(LOG_ERROR, "oled init failed\r\n");
         return RT_FAIL;
     }
     LCD_SetBackColor(LCD_BLACK);
@@ -142,7 +142,7 @@ GlobalType_t app_face_init(void)
     /* 3. Camera. */
     if (drv_dcmi_init() != RT_OK)
     {
-        PRINT_LOG(LOG_ERROR, "camera init failed");
+        PRINT_LOG(LOG_ERROR, "camera init failed\r\n");
         fatal_screen("CAM INIT FAIL");
         return RT_FAIL;
     }
@@ -154,7 +154,7 @@ GlobalType_t app_face_init(void)
 
     if (drv_dcmi_start() != RT_OK)
     {
-        PRINT_LOG(LOG_ERROR, "camera start failed");
+        PRINT_LOG(LOG_ERROR, "camera start failed\r\n");
         fatal_screen("CAM START FAIL");
         return RT_FAIL;
     }
@@ -165,7 +165,7 @@ GlobalType_t app_face_init(void)
     s_last_face_tick = 0u;
     s_miss_count     = 0u;
 
-    PRINT_LOG(LOG_INFO, "pipeline running: %dx%d capture -> %dx%d input -> %dx%d panel",
+    PRINT_LOG(LOG_INFO, "pipeline running: %dx%d capture -> %dx%d input -> %dx%d panel\r\n",
               CAPTURE_WIDTH, CAPTURE_HEIGHT, FD_INPUT_W, FD_INPUT_H,
               LCD_WIDTH, LCD_HEIGHT);
     return RT_OK;
@@ -184,7 +184,7 @@ void app_face_loop(void)
     if (g_dcmi_overruns != s_overruns)
     {
         s_overruns = g_dcmi_overruns;
-        PRINT_LOG(LOG_WARN, "dcmi overrun #%lu, restarting",
+        PRINT_LOG(LOG_WARN, "dcmi overrun #%lu, restarting\r\n",
                   (unsigned long)s_overruns);
         drv_dcmi_recover();
         return;
@@ -254,7 +254,7 @@ void app_face_loop(void)
         s_loop_count = 0u;
 
         PRINT_LOG(LOG_INFO, "cam %2u fps | pipe %2u fps | nn %5lu us | faces %u | peak %u%%"
-                  " | ovr %lu",
+                  " | ovr %lu\r\n",
                   g_dcmi_fps, s_loop_fps, (unsigned long)s_res.infer_us,
                   faces, (unsigned)((peak * 100u + 127u) / 255u),
                   (unsigned long)s_overruns);
