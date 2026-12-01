@@ -7,11 +7,13 @@ REM --- counters ---
 set "PASS=0"
 set "FAIL=0"
 set "SKIP=0"
+set /a "PROJ_N=0"
 
 REM --- project list in build order ---
 set "PROJ_LIST="
 for /f "usebackq delims=" %%L in ("project.list") do (
   set "PROJ_LIST=!PROJ_LIST! %%L"
+  set /a "PROJ_N+=1"
 )
 set "PROJ_LIST=!PROJ_LIST:~1!"
 echo %PROJ_LIST%
@@ -19,7 +21,7 @@ echo %PROJ_LIST%
 echo ============================================================
 echo  One-Click Build All Projects
 echo  Workspace: %ROOT%
-echo  Projects : 23 (see project.list)
+echo  Projects : !PROJ_N! (see project.list)
 echo ============================================================
 echo.
 
