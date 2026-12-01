@@ -188,6 +188,7 @@ static void modules_init(void)
 
     usb_hid_mouse_init();
     board_usb_init();
+
     PRINT_LOG(LOG_INFO, "[USB ] resetting controller (OTG_FS, PA11/PA12)\r\n");
     (void) tusb_init();
     PRINT_LOG(LOG_INFO, "[USB ] device stack started, waiting for host\r\n");
