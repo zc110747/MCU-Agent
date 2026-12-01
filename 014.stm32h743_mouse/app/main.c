@@ -17,6 +17,7 @@
 #include "bsp.h"
 #include "bsp_button.h"
 #include "bsp_camera.h"
+#include "bsp_log.h"
 #include "bsp_uart.h"
 #include "image_motion.h"
 #include "motion_filter.h"
@@ -134,7 +135,12 @@ static void service_usb_state(void)
 
     if (mounted == false)
     {
+        PRINT_LOG(LOG_WARN, "[USB ] host detached\r\n");
         mouse_core_on_usb_disconnect();
+    }
+    else
+    {
+        PRINT_LOG(LOG_INFO, "[USB ] configured by host\r\n");
     }
 }
 
@@ -165,6 +171,14 @@ static void modules_init(void)
 {
     bsp_init();
 
+    /* Debug console first: every line below is the only evidence available
+     * when the board is bring-up-dead (USB silent, no camera). */
+    bsp_log_init();
+    PRINT_LOG(LOG_INFO, "\r\n=== STM32H743 USB optical mouse ===\r\n");
+    PRINT_LOG(LOG_INFO, "SYSCLK %lu MHz  HCLK %lu MHz  console USART1 PA9/PA10 115200\r\n",
+              (unsigned long)(g_sysclk_hz / 1000000u),
+              (unsigned long)(g_hclk_hz / 1000000u));
+
     bsp_button_init();
     bsp_uart_init();
 
@@ -174,7 +188,9 @@ static void modules_init(void)
 
     usb_hid_mouse_init();
     board_usb_init();
+    PRINT_LOG(LOG_INFO, "[USB ] resetting controller (OTG_FS, PA11/PA12)\r\n");
     (void) tusb_init();
+    PRINT_LOG(LOG_INFO, "[USB ] device stack started, waiting for host\r\n");
 
     uart_protocol_init();
 
@@ -193,6 +209,8 @@ static void camera_init(void)
     if (g_app.camera_status != CAM_OK)
     {
         g_app.camera_ready = false;
+        PRINT_LOG(LOG_ERROR, "[CAM ] optical sensor not usable (err=%d), "
+                  "UART mouse only\r\n", (int)g_app.camera_status);
         return;
     }
 
@@ -200,10 +218,13 @@ static void camera_init(void)
     {
         g_app.camera_status = CAM_ERR_DCMI;
         g_app.camera_ready = false;
+        PRINT_LOG(LOG_ERROR, "[CAM ] DCMI start failed, UART mouse only\r\n");
         return;
     }
 
     g_app.camera_ready = true;
+    PRINT_LOG(LOG_INFO, "[CAM ] optical sensor ready, %ux%u YUV422, 2 buffers\r\n",
+              (unsigned)CAM_FRAME_W, (unsigned)CAM_FRAME_H);
 }
 
 /* ------------------------------------------------------------------------ */

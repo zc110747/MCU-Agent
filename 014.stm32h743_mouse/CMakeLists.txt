@@ -45,6 +45,7 @@ set(APP_SOURCES
 set(BSP_SOURCES
   bsp/bsp.c
   bsp/bsp_button.c
+  bsp/bsp_log.c
   bsp/bsp_uart.c
   bsp/bsp_camera.c
   bsp/bsp_ov5640_ref.c

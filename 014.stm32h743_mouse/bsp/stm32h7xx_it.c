@@ -4,11 +4,13 @@
  * Peripheral vectors live next to the driver that owns them:
  *   UART4_IRQHandler, DMA1_Stream0_IRQHandler  -> bsp/bsp_uart.c
  *   DCMI_IRQHandler, DMA2_Stream1_IRQHandler   -> bsp/bsp_camera.c
+ *   USART1_IRQHandler                          -> this file (bsp_log drain)
  * -------------------------------------------------------------------------*/
 
 #include "stm32h7xx.h"
 #include "stm32h7xx_hal.h"
 #include "tusb.h"
+#include "bsp_log.h"
 
 void NMI_Handler(void)        { while (1) { } }
 void HardFault_Handler(void)  { while (1) { } }
@@ -33,3 +35,11 @@ void OTG_FS_IRQHandler(void)
 }
 
 /* Default_Handler is provided by the startup file (weak aliases). */
+
+/* USART1 = debug console (bsp_log.c). Only TXE is ever enabled, and the ring
+ * indices are protected against this ISR by a PRIMASK section on the writer
+ * side, so nothing here needs to block. */
+void USART1_IRQHandler(void)
+{
+    log_uart_tx_irq();
+}
