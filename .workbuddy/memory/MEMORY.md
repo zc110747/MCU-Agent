@@ -47,8 +47,28 @@
 - API：`bsp_log_init()` / `bsp_log_write()` / `printf_log()` / `vprintf_log()` /
   `print_log()` / `vprint_log()` / `log_set_level()` / `log_get_level()` /
   `log_uart_tx_irq()`。TX 环形缓冲 1024 B。
+- **环形缓冲必须整条原子写入，不能写半条**：`while (len < 剩余)` 式的按字节
+  截断会让被砍断的行尾与下一条行首直接相邻（`[CTF ]` 被切剩 `[` +
+  `[BOOT]` → 显示成 `[[[BOOT]`，看着像数据损坏而非丢日志）。
+  判据：`len > SIZE - n` 时整条丢弃。突发 >1 KB 的工程（003 的 CTF 探针）
+  环要放大到 4096。
+- **临界区只关 UART_IT_TXE 不够**：已 pending 的 IRQ 照样会进 ISR，
+  索引读改写会被打断。要 `__get_PRIMASK()` + `__disable_irq()` + 条件
+  `__enable_irq()`。
+- **日志格式串自己必须带 `\r\n`**，宏不加换行。006 十五条全漏 → 真机整段糊成
+  一行（旧接口时代就漏，不是加等级引入）。新增调用点先查这条。
 - 删掉定义外设 handle 的文件（如 `drv_uart.c` 定义 `huart1`）时，
   **必须把 handle 定义搬到 `main.c`**，否则链接期才报 `undefined reference to huart1`。
+
+## 真机验证（COM19 = ST-Link VCP = USART1）
+
+- 烧录：`openocd -f interface/stlink.cfg -f target/stm32h7x.cfg
+  -c "program <elf 正斜杠路径> verify" -c "reset run" -c "exit"`。
+  ⚠️ `program` 的子参数没有 `run`，写成 `program X verify reset run exit` 会报
+  `Invalid command argument`；要 run 必须单独一条 `-c "reset run"`。
+- 抓日志**必须先开串口再烧**（pyserial 打开 COM19 后调 openocd），否则复位
+  banner 已经发完。115200 8N1，ST-Link VCP 不占用 SWD。
+- 用 `git status` 确认没有把一次性抓包脚本提交进仓库（脚本含本机绝对路径）。
 
 ## Keil 构建验证
 
