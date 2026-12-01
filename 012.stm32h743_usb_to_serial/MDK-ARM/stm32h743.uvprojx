@@ -37,7 +37,7 @@
           <bCustSvd>0</bCustSvd>
           <UseEnv>0</UseEnv>
           <BinPath></BinPath>
-          <IncludePath>..\app;..\bsp;..\Drivers\STM32H7xx_HAL_Driver\Inc;..\Drivers\STM32H7xx_HAL_Driver\Inc\Legacy;..\sys_startup;..\Drivers\CMSIS\Include;..\third_party\tinyusb\src;..\third_party\FatFs;..\third_party\hmac_sha256;..\third_party\mini_json</IncludePath>
+          <IncludePath>..\app;..\bsp;..\Drivers\STM32H7xx_HAL_Driver\Inc;..\Drivers\STM32H7xx_HAL_Driver\Inc\Legacy;..\sys_startup;..\Drivers\CMSIS\Include;..\third_party\tinyusb\src</IncludePath>
           <LibPath></LibPath>
           <RegisterFilePath></RegisterFilePath>
           <DBRegisterFilePath></DBRegisterFilePath>
@@ -337,9 +337,9 @@
             <v6Rtti>0</v6Rtti>
             <VariousControls>
               <MiscControls>-Wno-unused-parameter -Wno-sign-compare -fno-strict-aliasing</MiscControls>
-              <Define>STM32H743xx,USE_HAL_DRIVER,CORE_CM7,CFG_TUSB_MCU=OPT_MCU_STM32H7,CFG_TUSB_OS=OPT_OS_NONE,BOARD_TUD_RHPORT=0</Define>
+              <Define>STM32H743xx,USE_HAL_DRIVER,CFG_TUSB_MCU=OPT_MCU_STM32H7,CFG_TUSB_OS=OPT_OS_NONE,BOARD_TUD_RHPORT=0</Define>
               <Undefine></Undefine>
-              <IncludePath>..\app;..\bsp;..\Drivers\STM32H7xx_HAL_Driver\Inc;..\Drivers\STM32H7xx_HAL_Driver\Inc\Legacy;..\sys_startup;..\Drivers\CMSIS\Include;..\third_party\tinyusb\src;..\third_party\FatFs;..\third_party\hmac_sha256;..\third_party\mini_json</IncludePath>
+              <IncludePath>..\app;..\bsp;..\Drivers\STM32H7xx_HAL_Driver\Inc;..\Drivers\STM32H7xx_HAL_Driver\Inc\Legacy;..\sys_startup;..\Drivers\CMSIS\Include;..\third_party\tinyusb\src</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -357,7 +357,7 @@
               <MiscControls></MiscControls>
               <Define></Define>
               <Undefine></Undefine>
-              <IncludePath>..\app;..\bsp;..\Drivers\STM32H7xx_HAL_Driver\Inc;..\Drivers\STM32H7xx_HAL_Driver\Inc\Legacy;..\sys_startup;..\Drivers\CMSIS\Include;..\third_party\tinyusb\src;..\third_party\FatFs;..\third_party\hmac_sha256;..\third_party\mini_json</IncludePath>
+              <IncludePath>..\app;..\bsp;..\Drivers\STM32H7xx_HAL_Driver\Inc;..\Drivers\STM32H7xx_HAL_Driver\Inc\Legacy;..\sys_startup;..\Drivers\CMSIS\Include;..\third_party\tinyusb\src</IncludePath>
             </VariousControls>
           </Aads>
           <LDads>
@@ -379,7 +379,7 @@
           </LDads>
         </TargetArmAds>
       </TargetOption>
-      <Groups>
+            <Groups>
         <Group>
           <GroupName>Application/Startup</GroupName>
           <Files>
@@ -404,9 +404,24 @@
               <FilePath>..\app\main.c</FilePath>
             </File>
             <File>
-              <FileName>stm32h7xx_it.c</FileName>
+              <FileName>ringbuf.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\app\stm32h7xx_it.c</FilePath>
+              <FilePath>..\app\ringbuf.c</FilePath>
+            </File>
+            <File>
+              <FileName>uart_bridge.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\app\uart_bridge.c</FilePath>
+            </File>
+            <File>
+              <FileName>usb_bridge.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\app\usb_bridge.c</FilePath>
+            </File>
+            <File>
+              <FileName>usb_descriptors.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\app\usb_descriptors.c</FilePath>
             </File>
             <File>
               <FileName>mdk_target.c</FileName>
@@ -416,107 +431,17 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>Application/Boot</GroupName>
-          <Files>
-            <File>
-              <FileName>boot.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\app\boot.c</FilePath>
-            </File>
-            <File>
-              <FileName>upgrade.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\app\upgrade.c</FilePath>
-            </File>
-            <File>
-              <FileName>fs_init.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\app\fs_init.c</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
           <GroupName>Bsp</GroupName>
           <Files>
             <File>
-              <FileName>bsp_log.c</FileName>
+              <FileName>bsp.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\bsp\bsp_log.c</FilePath>
+              <FilePath>..\bsp\bsp.c</FilePath>
             </File>
             <File>
-              <FileName>uart.c</FileName>
+              <FileName>stm32h7xx_it.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\bsp\uart.c</FilePath>
-            </File>
-            <File>
-              <FileName>led.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\bsp\led.c</FilePath>
-            </File>
-            <File>
-              <FileName>mpu.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\bsp\mpu.c</FilePath>
-            </File>
-            <File>
-              <FileName>qspi.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\bsp\qspi.c</FilePath>
-            </File>
-            <File>
-              <FileName>msc_qspi.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\bsp\msc_qspi.c</FilePath>
-            </File>
-            <File>
-              <FileName>flash_upgrade.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\bsp\flash_upgrade.c</FilePath>
-            </File>
-            <File>
-              <FileName>disk_interface.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\bsp\disk_interface.c</FilePath>
-            </File>
-            <File>
-              <FileName>fs_qspi.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\bsp\fs_qspi.c</FilePath>
-            </File>
-            <File>
-              <FileName>usb_board.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\bsp\usb_board.c</FilePath>
-            </File>
-            <File>
-              <FileName>usb_desc.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\bsp\usb_desc.c</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>Middlewares/FatFs</GroupName>
-          <Files>
-            <File>
-              <FileName>diskio.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\third_party\FatFs\diskio.c</FilePath>
-            </File>
-            <File>
-              <FileName>ff.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\third_party\FatFs\ff.c</FilePath>
-            </File>
-            <File>
-              <FileName>ffsystem.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\third_party\FatFs\ffsystem.c</FilePath>
-            </File>
-            <File>
-              <FileName>ffunicode.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\third_party\FatFs\ffunicode.c</FilePath>
+              <FilePath>..\bsp\stm32h7xx_it.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -539,9 +464,9 @@
               <FilePath>..\third_party\tinyusb\src\device\usbd.c</FilePath>
             </File>
             <File>
-              <FileName>msc_device.c</FileName>
+              <FileName>cdc_device.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\third_party\tinyusb\src\class\msc\msc_device.c</FilePath>
+              <FilePath>..\third_party\tinyusb\src\class\cdc\cdc_device.c</FilePath>
             </File>
             <File>
               <FileName>dcd_dwc2.c</FileName>
@@ -552,31 +477,6 @@
               <FileName>dwc2_common.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\third_party\tinyusb\src\portable\synopsys\dwc2\dwc2_common.c</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>Middlewares/hmac_sha256</GroupName>
-          <Files>
-            <File>
-              <FileName>sha256.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\third_party\hmac_sha256\sha256.c</FilePath>
-            </File>
-            <File>
-              <FileName>hmac_sha256.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\third_party\hmac_sha256\hmac_sha256.c</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
-          <GroupName>Middlewares/mini_json</GroupName>
-          <Files>
-            <File>
-              <FileName>mini_json.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\third_party\mini_json\mini_json.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -629,11 +529,6 @@
               <FilePath>..\Drivers\STM32H7xx_HAL_Driver\Src\stm32h7xx_hal_dma_ex.c</FilePath>
             </File>
             <File>
-              <FileName>stm32h7xx_hal_mdma.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Drivers\STM32H7xx_HAL_Driver\Src\stm32h7xx_hal_mdma.c</FilePath>
-            </File>
-            <File>
               <FileName>stm32h7xx_hal_uart.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\Drivers\STM32H7xx_HAL_Driver\Src\stm32h7xx_hal_uart.c</FilePath>
@@ -654,9 +549,9 @@
               <FilePath>..\Drivers\STM32H7xx_HAL_Driver\Src\stm32h7xx_hal_flash_ex.c</FilePath>
             </File>
             <File>
-              <FileName>stm32h7xx_hal_qspi.c</FileName>
+              <FileName>stm32h7xx_hal_exti.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Drivers\STM32H7xx_HAL_Driver\Src\stm32h7xx_hal_qspi.c</FilePath>
+              <FilePath>..\Drivers\STM32H7xx_HAL_Driver\Src\stm32h7xx_hal_exti.c</FilePath>
             </File>
           </Files>
         </Group>

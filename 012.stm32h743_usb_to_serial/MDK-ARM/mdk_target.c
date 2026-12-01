@@ -23,18 +23,25 @@ struct __FILE
 };
 #else
 /* ---- ARMCLANG (AC6) ----
- * NOTE: __ARM_use_no_argv is given a REAL definition here, not just a .global
- * declaration: ARMCLANG 6.14 does not emit the (weak) symbol itself, so a bare
- * `.global` leaves the linker reporting
+ * These two declarations are UNCONDITIONAL on purpose.  They used to sit behind
+ * `#if !defined(__OPTIMIZE__)`, which silently skipped them in every optimised
+ * build (__OPTIMIZE__ is defined from -O1 upwards) - so the suppression was
+ * switched off exactly in the Release image that ships.
+ *
+ * It is latent today: this firmware calls no stdio, so the C library never
+ * pulls the semihosting backend in and `fromelf --text -s` shows no
+ * _sys_open/_sys_write.  The moment a printf()/fopen() appears, that backend
+ * gets linked and its first call executes a BKPT - the CPU stops dead while
+ * the build still reports 0 errors.  Keeping the declaration unconditional
+ * removes that trap.
+ *
+ * __ARM_use_no_argv also has to be declared here: ARMCLANG 6.14 does not emit
+ * the weak symbol itself, so without it the linker reports
  *   "Undefined symbol __ARM_use_no_argv (referred from mdk_target.o)".
- * Declaring it as a global data object both satisfies the reference and keeps
- * _sys_command_string (which contains a BKPT) out of the image.
  */
-#if !defined(__OPTIMIZE__)
 __asm(".global __use_no_semihosting");
 
 __asm(".global __ARM_use_no_argv");
-#endif
 
 #endif
 

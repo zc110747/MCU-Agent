@@ -1,0 +1,47 @@
+; ---------------------------------------------------------------------------
+; stm32h743.sct - scatter file for 012.stm32h743_usb_to_serial (Keil ARMCLANG)
+;
+; Mirrors sys_startup/stm32h743zi_flash.ld region for region, so the Keil and
+; the GCC builds describe the same memory map:
+;
+;   FLASH    0x08000000   2 MB : RESET vector table + .text + .rodata
+;   DTCMRAM  0x20000000 128 KB : .data / .bss / HEAP / STACK (core only)
+;   RAM_D1   0x24000000 512 KB : .dma_buf - UART4 <-> USB DMA staging
+;
+; Why the DMA region is pinned:
+;   DTCMRAM (0x20000000) is NOT reachable by DMA1/DMA2, so every buffer a DMA
+;   engine writes into must leave DTCM. app/uart_bridge.c places its RX/TX
+;   staging arrays in .dma_buf through
+;   __attribute__((section(".dma_buf"), aligned(32))).
+;   The region is UNINIT: the C startup never touches it, so no cache line is
+;   dirty at the first transfer and a plain Invalidate-by-address can never
+;   drop data. The region starts on a 32-byte boundary and every object in it
+;   is a whole number of cache lines.
+;
+; Stack / heap: reserved by sys_startup/arm/startup_stm32h743xx.s (Stack_Mem
+; 1 KB, Heap_Mem 512 B). Both are ZI areas, so RW_IRAM1 picks them up and the
+; initial SP ends up inside DTCMRAM - same as _estack in the GCC linker script.
+; ---------------------------------------------------------------------------
+
+LR_IROM1 0x08000000 0x00200000
+{
+  ER_IROM1 0x08000000 0x00200000
+  {
+    *.o (RESET, +First)
+    *(InRoot$$Sections)
+    .ANY (+RO)
+  }
+
+  ; UART4 <-> USB DMA staging - AXI SRAM, bus-master reachable, never zeroed.
+  RW_DMA_BUF 0x24000000 UNINIT
+  {
+    *(.dma_buf)
+    *(.dma_buf*)
+  }
+
+  ; Core data, BSS, heap and stack: DTCM (zero-wait-state, core only).
+  RW_IRAM1 0x20000000 0x00020000
+  {
+    .ANY (+RW +ZI)
+  }
+}
