@@ -79,6 +79,13 @@
   `reset run` 走 SYSRESETREQ，不复位 USB PHY；本板 SWD 没接 NRST，
   硬件复位替代不了断电。写报告前先问一句"断电了吗"。
 - 用 `git status` 确认没有把一次性抓包脚本提交进仓库（脚本含本机绝对路径）。
+- **`.gitignore` 的 `*.BAT` 会吞掉 `build_oneclick.bat`**：Windows 上 ignore 匹配
+  不分大小写，从未 add 过的构建脚本一律被忽略（012/015/103 曾整份缺失）。
+  新增工程后必须 `git ls-files <proj>/build_oneclick.bat` 确认真的进了索引。
+- **跑 .bat 要用 `timeout -k 5 <秒> cmd //c xxx.bat` 包一层**：MSYS 下
+  `< /dev/null` 挡不住 `pause`，会挂到工具超时；成功判据各工程不统一
+  （`Build succeeded` / `BUILD OK` / `[OK] ... finished` / `SUCCESS`），
+  rc==0 也可能只是 cmd 空跑，要 rc + 输出 + 关键字一起看。
 
 ## Keil 构建验证
 
