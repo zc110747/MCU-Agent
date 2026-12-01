@@ -73,6 +73,11 @@
   `Invalid command argument`；要 run 必须单独一条 `-c "reset run"`。
 - 抓日志**必须先开串口再烧**（pyserial 打开 COM19 后调 openocd），否则复位
   banner 已经发完。115200 8N1，ST-Link VCP 不占用 SWD。
+- **烧录会把 USB 控制器搞死（偶发）**：烧完卡在 `dwc2 reset_core()`、
+  `tusb_init()` 不返回 → 断电重上电就好，**不是固件 bug，也不是"线没插"**。
+  判据：同固件断电前后表现不同；`reset_config` 回显 `none separate` 说明
+  `reset run` 走 SYSRESETREQ，不复位 USB PHY；本板 SWD 没接 NRST，
+  硬件复位替代不了断电。写报告前先问一句"断电了吗"。
 - 用 `git status` 确认没有把一次性抓包脚本提交进仓库（脚本含本机绝对路径）。
 
 ## Keil 构建验证
