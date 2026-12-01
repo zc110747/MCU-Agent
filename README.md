@@ -65,11 +65,11 @@ you can just restart:
 
 | Board | MCU | Debug probe | Notes |
 |---|---|---|---|
-| **Luxiaoban H743 core board** | STM32H743ZIT6 (Cortex-M7 @480 MHz) | ST-Link / self-made CMSIS-DAP | Main development platform — 13 projects |
-| **ALIENTEK Apollo** | STM32F429IGT6 (Cortex-M4 @180 MHz) | ST-Link | LAN8720A PHY, SDRAM, USB Host |
-| **ESP32-S3-DevKitC-1** | ESP32-S3 N16R8 | built-in USB-Serial/JTAG | Arduino CLI + ESP-IDF |
+| **Luxiaoban H743 core board** | STM32H743ZIT6 (Cortex-M7 @480 MHz) | ST-Link / self-made CMSIS-DAP | Main development platform — 14 projects |
+| **ALIENTEK Apollo** | STM32F429IGT6 (Cortex-M4 @180 MHz) | ST-Link | LAN8720A PHY, SDRAM, WM8978 audio — 6 projects |
+| **ESP32-S3-DevKitC-1** | ESP32-S3 N16R8 | built-in USB-Serial/JTAG | Arduino CLI + ESP-IDF — 5 projects |
 | **ESP32-S3-Touch-LCD-4.3B** | ESP32-S3 N16R8 | built-in USB-Serial/JTAG | Waveshare 800×480 RGB + capacitive touch |
-| **RA8D1 Vision Board** | R7FA8D1BH (Cortex-M85 @480 MHz) | ART-Link (CMSIS-DAP) | Renesas, pyOCD + OpenOCD |
+| **RA8D1 Vision Board** | R7FA8D1BH (Cortex-M85 @480 MHz) | ART-Link (CMSIS-DAP) | Renesas, pyOCD + OpenOCD — 2 projects |
 
 ---
 
@@ -92,8 +92,9 @@ Legend: ✅ complete and hardware-verified · 🚧 in progress
 | 009 | [Zephyr + LVGL](./009.stm32h743_zephyr/README.md) | Zephyr 3.7 + LVGL 8.4 | Device-tree overlay, FatFs, Zephyr shell |
 | 010 | [QSPI virtual USB drive + secure bootloader](./010.stm32h743_boot/README.md) | TinyUSB MSC + HMAC-SHA256 | QSPI FatFs, signed upgrade, app jump |
 | 011 | [emWin + FreeRTOS information panel](./011.stm32h743_freertos_emwin/README.md) | STemWin + FreeRTOS | ST7789 SPI6, GBK dot-matrix fonts |
-| 012 | [USB CDC ↔ UART4 high-reliability bridge](./012.stm32h743_usb_serial/README.md) | TinyUSB + DMA | Ring buffer, hardware flow control, no RTOS |
+| 012 | [USB CDC ↔ UART4 high-reliability bridge](./012.stm32h743_usb_to_serial/README.md) | TinyUSB + DMA | Ring buffer, hardware flow control, no RTOS |
 | 013 | [Software UART (GPIO + Timer + DMA)](./013.stm32h743_virtual_uart/README.md) | TIM + DMA + EXTI | No USART peripheral used at all; 3-hour soak test |
+| 015 | [SD-card virtual drive (MSC + CDC)](./015.stm32h743_usb_cdc_msc/README.md) | ST USB Device lib + FatFs | Composite device on the official ST stack, not TinyUSB |
 
 ### STM32F429IGT6
 
@@ -101,6 +102,10 @@ Legend: ✅ complete and hardware-verified · 🚧 in progress
 |---|---|---|---|
 | 101 | [LAN management system](./101.stm32f429_net/README.md) | lwIP + FreeRTOS | HTTP/HTTPS, UART shell, telnet shell, SNMP agent |
 | 102 | [USB Host + exFAT + LVGL + touch panel](./102.stm32f429_tinyusb_ui/README.md) | TinyUSB Host + LVGL | Real exFAT (not FAT32 in disguise), GT911 over software I²C |
+| 103 | [Zephyr HTTP server](./103.stm32f429_zephyr/README.md) | Zephyr 3.7 | LAN8720A, 32 MB SDRAM heap, web-controlled LED + buzzer |
+| 104 | [Music player (WAV / MP3 → WM8978)](./104.stm32f429_music/README.md) | FreeRTOS + LVGL + FatFs | SAI1_A + DMA double buffer, USB MSC song transfer |
+| 105 | [USB touchpad mouse](./105.stm32f429_touchpad/README.md) | TinyUSB HID + LVGL 8.3 | GT911 + NT35510 480×800, 3 glass buttons + scroll bar |
+| 106 | [MJPEG video player](./106.stm32h429_video/README.md) | FreeRTOS + LVGL + libjpeg | SD-card MJPEG/AVI, row-hook decode into an LVGL image |
 
 ### ESP32-S3
 
@@ -110,6 +115,7 @@ Legend: ✅ complete and hardware-verified · 🚧 in progress
 | 202 | [Remote hardware debugger](./202.esp32s3_hw_detect/README.md) | ESP-IDF | UART / ADC / GPIO over WebSocket + MQTT, OTA |
 | 203 | [CMSIS-DAP wireless debug probe](./203.esp32s3_wireless_debug/README.md) | TinyUSB HID | SWD + JTAG, 8 MHz clock, Wi-Fi fallback transport |
 | 204 | [Touch e-book / utility device](./204.esp32s3_touch_ebook/README.md) | ESP-IDF + LVGL 9 | 800×480 RGB panel, 10 product pages + 2 acceptance pages, GBK reader |
+| 205 | [UART ↔ Wi-Fi module (AT firmware)](./205.esp32s3_wifi_trans/README.md) | ESP-IDF v6.1 + FreeRTOS | ESP-AT compatible command set, TCP/UDP passthrough |
 
 ### Renesas RA8D1
 
@@ -361,7 +367,7 @@ Prompt: [prompter.md](./010.stm32h743_boot/docs/prompter.md)
 
 #### 012 · USB CDC ↔ UART4 high-reliability bridge
 
-🚀 [012.stm32h743_usb_serial](./012.stm32h743_usb_serial/README.md)
+🚀 [012.stm32h743_usb_to_serial](./012.stm32h743_usb_to_serial/README.md)
 
 **Agent-built:** bridge architecture, ring buffers, USB CDC descriptors and scheduling, flow control, PC-side stress/latency tools
 **Human input:** simulation environment, prompt, on-target stress acceptance
@@ -387,6 +393,19 @@ Prompt: [prompter.md](./010.stm32h743_boot/docs/prompter.md)
 5. Acceptance: 100 kB round-trip, all buffer-boundary sizes, a **1800 s continuous full-duplex soak**
    (1,728,000 / 1,728,000 bytes, 0 mismatches, exactly 960 B/s = 9600/10), plus baud-rate fault injection
    → **24/24 cases passed**
+
+#### 015 · SD-card virtual drive (MSC + CDC)
+
+🚀 [015.stm32h743_usb_cdc_msc](./015.stm32h743_usb_cdc_msc/README.md)
+
+**Agent-built:** port of the `stm32h7_usb_nand` reference onto SDMMC1, MSC + CDC composite on the ST stack, FatFs boot sequence
+
+**Human input:** simulation environment, prompt, schematic pin verification
+
+**Work:** the same USB cable carries a **mass-storage volume (FAT32 on the microSD card)** and a **virtual
+COM port (CDC loopback)**, using ST's own USB Device library rather than TinyUSB. The power-on sequence is
+unchanged from the reference: storage ready → mount FatFs → format when no filesystem → self-test → start USB.
+Every pin was checked against `LXB743ZI-P1` schematic before the port.
 
 ### STM32F429IGT6
 
@@ -424,6 +443,60 @@ Prompt: [prompter.md](./101.stm32f429_net/prompter.md)
 1. TinyUSB host stack reading a USB flash drive on F429 — **real exFAT support**, not FAT32 in disguise
 2. LVGL on an 800×480 FMC 8080 LCD with GBK fonts from both SD card and USB drive, with a startup loader fallback
 3. GT911 touch interrupt path plus three layers of interrupt-storm protection and I²C bus recovery
+
+#### 103 · Zephyr HTTP server
+
+🚀 [103.stm32f429_zephyr](./103.stm32f429_zephyr/README.md)
+
+**Agent-built:** Zephyr 3.7 project scaffold, devicetree for F429 + LAN8720A, SDRAM-backed heap, HTTP server, web UI
+
+**Human input:** simulation environment, prompt; hardware/peripheral configuration taken from 101
+
+**Work:** Zephyr 3.7 with its own IP stack on a static address (`192.168.10.8/24`), one LED as a firmware
+heartbeat, a second LED and a buzzer toggled from the browser, and an external 32 MB SDRAM (FMC bank 1)
+self-test that unlocks an 8 MB application heap; HTTP threads prefer SDRAM for their stacks.
+
+> Status: **build-verified only** (clean full build, 0 warnings) — not yet flashed, no hardware bring-up.
+
+#### 104 · Music player (WAV / MP3 → WM8978)
+
+🚀 [104.stm32f429_music](./104.stm32f429_music/README.md)
+
+**Agent-built:** scaffold, SAI1_A + DMA audio chain, WAV/MP3 decode, LVGL player UI, USB MSC song transfer
+
+**Human input:** simulation environment, prompt, base drivers
+
+**Work:** FreeRTOS + LVGL rebuild of the ALIENTEK "music player" example — reads `0:/MUSIC` on the SD card,
+plays WAV/MP3 through WM8978, shows title / progress / elapsed time / file counts, four keys drive playback,
+and plugging in USB turns the board into a driver-free flash drive for copying songs.
+
+#### 105 · USB touchpad mouse
+
+🚀 [105.stm32f429_touchpad](./105.stm32f429_touchpad/README.md)
+
+**Agent-built:** scaffold, GT911 over software I²C, NT35510 480×800 panel, LVGL 8.3 UI, TinyUSB HID mouse
+
+**Human input:** simulation environment, prompt, on-target acceptance
+
+**Work:** the 480×800 panel becomes a touchpad — sliding in the pad area moves the host cursor, three glass
+buttons below it are left/middle/right click, and the scroll bar scrolls; the whole device enumerates as a
+standard **4-byte HID mouse** (buttons / dx / dy / wheel), so no driver is needed. CJK fonts still live
+entirely on the microSD card.
+
+#### 106 · MJPEG video player
+
+🚀 [106.stm32h429_video](./106.stm32h429_video/README.md)
+
+**Agent-built:** scaffold, libjpeg row-hook integration, SAI1_A + DMA audio, FreeRTOS three-task layout, LVGL image widget
+
+**Human input:** simulation environment, prompt, base drivers (reused from 104)
+
+**Work:** ALIENTEK "video player" example ported onto this repository's `app/` + `bsp/` skeleton — SD-card
+MJPEG/AVI → libjpeg → SDRAM surface → full-screen LVGL image, with synchronized audio through SAI1_A + DMA
+double buffering into WM8978. libjpeg no longer writes the LCD GRAM / DMA2D directly; RGB565 rows are handed
+to LVGL so overlays composite for free.
+
+> Status: **compile-level acceptance only** — not yet run on hardware.
 
 ### ESP32-S3
 
@@ -490,6 +563,22 @@ whose 23940-code-point index differs from the older `gbk_table`.
 
 Prompts: [prompter-step1.md](./204.esp32s3_touch_ebook/doc/prompter-step1.md) · Plan: [plan-4reqs.md](./204.esp32s3_touch_ebook/doc/plan-4reqs.md)
 
+#### 205 · UART ↔ Wi-Fi module (AT firmware)
+
+🚀 [205.esp32s3_wifi_trans](./205.esp32s3_wifi_trans/README.md)
+
+**Agent-built:** AT command parser and state machine, Wi-Fi/TCP/UDP transparent mode, persistence, host-side test scripts
+
+**Human input:** simulation environment, prompt, AT syntax reference (ESP-AT)
+
+**Work:** turns the ESP32-S3 into a standard **serial-to-Wi-Fi module** — a host MCU or PC drives it with AT
+commands over UART0 (`GPIO43`/`GPIO44`), the module joins a network and does TCP/UDP passthrough. AT syntax
+follows ESP-AT closely enough that existing host scripts and documentation carry over. Logs go out on the
+native USB-Serial-JTAG port so the AT channel stays clean.
+
+Firmware footprint: Flash code 622 KB + data 130 KB (app bin 865,664 B, 79% of a 4 MB partition free),
+DIRAM 122,770 / 341,760 = 35.9%. Build is **0 warnings** under `-Wall -Wextra -Werror`.
+
 ### Renesas RA8D1
 
 #### 301 · RA8D1 Vision Board + LVGL
@@ -537,7 +626,7 @@ the emulator — the console is the controller, decoded into a lock-free joypad 
 
 ## Curated skills
 
-Everything learned across these 21 projects is distilled into a separate, reusable repository:
+Everything learned across these 27 projects is distilled into a separate, reusable repository:
 
 ### 👉 [zc110747/EmbedSkills](https://github.com/zc110747/EmbedSkills)
 
@@ -663,6 +752,14 @@ Embedded work needs cross-compilation and remote debugging. If the probe disconn
 misbehaves, the whole flow blocks. During the USB projects it stalled for half an hour simply because
 the device was never re-enumerated.
 
+🏷️ **A wedged peripheral after flashing is not always a firmware bug.**
+On these H743 boards the debugger reset only reaches the core (SYSRESETREQ — `reset_config` reports
+`none separate`, and the SWD header has no NRST). The USB PHY keeps its state across that reset, so a
+bad enumeration can leave the controller stuck and the *next* boot hangs inside TinyUSB's core soft
+reset, with the log stopping right before `tusb_init()` returns. Power-cycling the board fixes it;
+re-flashing, rewriting code or re-plugging the USB cable does not. Ask "was it power-cycled?" before
+debugging anything USB-related.
+
 Counter-examples worth remembering: an incorrect CMOS/OLED register configuration cost an hour with no
 progress, and a missing link in a CMake file left the entry point unlinked so startup hung in a loop —
 another half hour. Both resolved instantly once a known-good driver was supplied and a human stepped in.
@@ -673,9 +770,9 @@ another half hour. Both resolved instantly once a known-good driver was supplied
 
 ```text
 MCU-Agent/
-├── 001..013.*/              STM32H743ZIT6 projects
-├── 101..102.*/              STM32F429IGT6 projects
-├── 201..204.*/              ESP32-S3 projects
+├── 001..015.*/              STM32H743ZIT6 projects
+├── 101..106.*/              STM32F429IGT6 projects
+├── 201..205.*/              ESP32-S3 projects
 ├── 301..302.*/              Renesas RA8D1 projects
 │   ├── app|applications/    application layer
 │   ├── bsp/                 board support layer
@@ -709,7 +806,8 @@ Reversed dependencies are not allowed.
 
 ## Roadmap
 
-- [x] 001–013, 101–102, 201–204, 301–302 — 21 projects complete and hardware-verified
+- [x] 27 indexed projects, all building clean — 001–013 · 015 (H743), 101–106 (F429), 201–205 (ESP32-S3), 301–302 (RA8D1)
+  - per-project verification status (hardware-verified vs compile-level) is documented in each project README
 - [x] 46 curated skills published in [EmbedSkills](https://github.com/zc110747/EmbedSkills)
 - [x] Bilingual README — English (default) + Simplified Chinese
 - [ ] CI consistency check across the skill repository

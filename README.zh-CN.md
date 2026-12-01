@@ -61,11 +61,11 @@
 
 | 开发板                         | MCU                               | 调试器                    | 说明                          |
 | --------------------------- | --------------------------------- | ---------------------- | --------------------------- |
-| **鹿小班 H743 核心板**            | STM32H743ZIT6（Cortex-M7 @480 MHz） | ST-Link / 自研 CMSIS-DAP | 主力平台，13 个项目                 |
-| **正点原子 阿波罗**                | STM32F429IGT6（Cortex-M4 @180 MHz） | ST-Link                | LAN8720A PHY、SDRAM、USB Host |
-| **ESP32-S3-DevKitC-1**      | ESP32-S3 N16R8                    | 板载 USB-Serial/JTAG     | Arduino CLI + ESP-IDF       |
+| **鹿小班 H743 核心板**            | STM32H743ZIT6（Cortex-M7 @480 MHz） | ST-Link / 自研 CMSIS-DAP | 主力平台，14 个项目                 |
+| **正点原子 阿波罗**                | STM32F429IGT6（Cortex-M4 @180 MHz） | ST-Link                | LAN8720A PHY、SDRAM、WM8978 音频，6 个项目 |
+| **ESP32-S3-DevKitC-1**      | ESP32-S3 N16R8                    | 板载 USB-Serial/JTAG     | Arduino CLI + ESP-IDF，5 个项目 |
 | **ESP32-S3-Touch-LCD-4.3B** | ESP32-S3 N16R8                    | 板载 USB-Serial/JTAG     | 微雪 800×480 RGB + 电容触摸       |
-| **RA8D1 Vision Board**      | R7FA8D1BH（Cortex-M85 @480 MHz）    | ART-Link（CMSIS-DAP）    | Renesas，pyOCD + OpenOCD     |
+| **RA8D1 Vision Board**      | R7FA8D1BH（Cortex-M85 @480 MHz）    | ART-Link（CMSIS-DAP）    | Renesas，pyOCD + OpenOCD，2 个项目 |
 
 ---
 
@@ -88,8 +88,9 @@
 | 009 | [Zephyr + LVGL](./009.stm32h743_zephyr/README.md)                     | Zephyr 3.7 + LVGL 8.4     | 设备树 overlay、FatFs、Zephyr shell |
 | 010 | [QSPI 虚拟 U 盘 + 安全升级 Bootloader](./010.stm32h743_boot/README.md)       | TinyUSB MSC + HMAC-SHA256 | QSPI FatFs、签名升级、固件跳转           |
 | 011 | [emWin + FreeRTOS 信息面板](./011.stm32h743_freertos_emwin/README.md)     | STemWin + FreeRTOS        | ST7789 SPI6、GBK 点阵字库           |
-| 012 | [USB CDC ↔ UART4 高可靠桥接](./012.stm32h743_usb_serial/README.md)         | TinyUSB + DMA             | 环形缓冲、硬件流控、无 RTOS               |
+| 012 | [USB CDC ↔ UART4 高可靠桥接](./012.stm32h743_usb_to_serial/README.md)      | TinyUSB + DMA             | 环形缓冲、硬件流控、无 RTOS               |
 | 013 | [软件 UART（GPIO + Timer + DMA）](./013.stm32h743_virtual_uart/README.md) | TIM + DMA + EXTI          | 完全不用 USART 外设；3 小时长稳           |
+| 015 | [SD 卡虚拟 U 盘（MSC + CDC）](./015.stm32h743_usb_cdc_msc/README.md)      | ST USB 库 + FatFs          | 用 ST 官方 USB 栈（非 TinyUSB）做复合设备  |
 
 ### STM32F429IGT6
 
@@ -97,6 +98,10 @@
 | --- | ---------------------------------------------------------------------- | ------------------- | ---------------------------------------- |
 | 101 | [局域网管理系统](./101.stm32f429_net/README.md)                               | lwIP + FreeRTOS     | HTTP/HTTPS、串口 shell、telnet shell、SNMP 代理 |
 | 102 | [USB Host + exFAT + LVGL + 触摸面板](./102.stm32f429_tinyusb_ui/README.md) | TinyUSB Host + LVGL | 真 exFAT（非 FAT32 伪装）、GT911 软件 I²C         |
+| 103 | [Zephyr HTTP 服务器](./103.stm32f429_zephyr/README.md)                     | Zephyr 3.7          | LAN8720A、32 MB SDRAM 堆、网页控制灯与蜂鸣器        |
+| 104 | [音乐播放器（WAV / MP3 → WM8978）](./104.stm32f429_music/README.md)         | FreeRTOS + LVGL + FatFs | SAI1_A + DMA 双缓冲，USB MSC 拷歌          |
+| 105 | [USB 触摸板鼠标](./105.stm32f429_touchpad/README.md)                        | TinyUSB HID + LVGL 8.3 | GT911 + NT35510 480×800，三玻璃键 + 滚轮条     |
+| 106 | [MJPEG 视频播放器](./106.stm32h429_video/README.md)                       | FreeRTOS + LVGL + libjpeg | SD 卡 MJPEG/AVI，行钩子解码进 LVGL image  |
 
 ### ESP32-S3
 
@@ -106,6 +111,7 @@
 | 202 | [USB 远程硬件仿真器](./202.esp32s3_hw_detect/README.md)           | ESP-IDF            | UART / ADC / GPIO 经 WebSocket + MQTT，OTA |
 | 203 | [CMSIS-DAP 无线调试探针](./203.esp32s3_wireless_debug/README.md) | TinyUSB HID        | SWD + JTAG，8 MHz 时钟，Wi-Fi 兜底传输           |
 | 204 | [触摸电子书 / 多功能设备](./204.esp32s3_touch_ebook/README.md)       | ESP-IDF + LVGL 9   | 800×480 RGB 屏，10 个产品页，GBK 阅读器            |
+| 205 | [串口转 WiFi 模块（AT 固件）](./205.esp32s3_wifi_trans/README.md)    | ESP-IDF v6.1 + FreeRTOS | AT 语法对齐 ESP-AT，TCP/UDP 透传              |
 
 ### Renesas RA8D1
 
@@ -329,7 +335,7 @@ SVD 外设寄存器视图已就绪。
 
 #### 012 · 基于 USB CDC 与 UART4 的高可靠双向串口桥接
 
-🚀 [012.stm32h743\_usb\_serial](./012.stm32h743_usb_serial/README.md)
+🚀 [012.stm32h743\_usb\_to\_serial](./012.stm32h743_usb_to_serial/README.md)
 
 **AI 开发**：桥接架构、环形缓冲、USB CDC 描述符与调度、流控自管理、PC 侧压测 / 延迟工具  
 **个人参与**：仿真环境、提示词、真机压测验收  
@@ -357,6 +363,16 @@ SVD 外设寄存器视图已就绪。
 5. 验收：10 万字节往返、全部缓冲边界尺寸、**1800 s 连续全双工长稳**  
    （1,728,000 / 1,728,000 B，0 处不匹配，恰好 960 B/s = 9600/10），外加错误波特率注入  
    → **24/24 全过**
+
+#### 015 · SD 卡虚拟 U 盘（MSC + CDC 复合设备）
+
+🚀 [015.stm32h743\_usb\_cdc\_msc](./015.stm32h743_usb_cdc_msc/README.md)
+
+**AI 开发**：把 `stm32h7_usb_nand` 参考工程从 SPI-NAND 移植到 SDMMC1、ST 官方 USB 栈上的 MSC + CDC 复合、FatFs 启动序列  
+**个人参与**：仿真环境、提示词、原理图逐脚核对  
+**工作量**：同一根 USB 线同时提供**大容量存储（microSD 卡上的 FAT32 卷）**与**虚拟串口（CDC 回环）**，
+用的是 **ST 官方 USB Device 库**而不是 TinyUSB。上电流程与参考工程一致：存储就绪 → 挂 FatFs →
+无文件系统则格式化 → 自检 → 启动 USB。引脚按 `LXB743ZI-P1` 原理图逐个核对后才动手。
 
 ### STM32F429IGT6
 
@@ -391,6 +407,50 @@ HAL timebase 由 SysTick 改为 TIM7，规避 FreeRTOS 冲突。
 1. F429 上跑 TinyUSB 主机栈读 U 盘（**真 exFAT 支持，非 FAT32 伪装**）
 2. LVGL + 800×480 FMC 8080 LCD + GBK 字库（SD / U 盘双来源，启动加载器回退）
 3. GT911 触摸中断链路 + 中断风暴三层防护 + I²C 总线恢复
+
+#### 103 · Zephyr HTTP 服务器
+
+🚀 [103.stm32f429\_zephyr](./103.stm32f429_zephyr/README.md)
+
+**AI 开发**：Zephyr 3.7 工程骨架、F429 + LAN8720A 设备树、SDRAM 堆、HTTP 服务器与网页  
+**个人参与**：仿真环境、提示词；硬件与外设配置取自 101  
+**工作量**：Zephyr 3.7 自带 IP 栈，静态地址 `192.168.10.8/24`；一颗灯做固件心跳，
+另一颗灯与蜂鸣器由网页开关控制；外部 32 MB SDRAM（FMC bank 1）自检通过后开放 8 MB 应用堆，
+HTTP 线程栈优先从 SDRAM 分配。
+
+> 当前状态：**仅编译验收**（干净全量构建，0 警告），尚未烧录、未做硬件联调。
+
+#### 104 · 音乐播放器（WAV / MP3 → WM8978）
+
+🚀 [104.stm32f429\_music](./104.stm32f429_music/README.md)
+
+**AI 开发**：工程骨架、SAI1_A + DMA 音频链、WAV/MP3 解码、LVGL 播放器界面、USB MSC 拷歌  
+**个人参与**：仿真环境、提示词、基础驱动  
+**工作量**：把正点原子"音乐播放实验"重构成 FreeRTOS + LVGL 版本——读 SD 卡 `0:/MUSIC`，
+WAV/MP3 经 WM8978 播放，屏幕显示曲名 / 进度 / 时间 / 目录文件数与可播曲目数，
+四个按键完成播放控制；插上 USB 线即变成免驱 U 盘，可直接往卡里拷歌。
+
+#### 105 · USB 触摸板鼠标
+
+🚀 [105.stm32f429\_touchpad](./105.stm32f429_touchpad/README.md)
+
+**AI 开发**：工程骨架、GT911 软 I²C、NT35510 480×800 面板、LVGL 8.3 界面、TinyUSB HID 鼠标  
+**个人参与**：仿真环境、提示词、真机验收  
+**工作量**：480×800 屏做成触摸板——触摸区滑动移动光标，下方三颗玻璃按键作左 / 中 / 右键，
+右侧滚轮条上下滚动；整机枚举成**标准 4 字节 HID 鼠标**（按键 / dx / dy / 滚轮），插上就用。
+中文字库仍然一个字节都不进 Flash，全部放在 microSD 卡上。
+
+#### 106 · MJPEG 视频播放器
+
+🚀 [106.stm32h429\_video](./106.stm32h429_video/README.md)
+
+**AI 开发**：工程骨架、libjpeg 行钩子接入、SAI1_A + DMA 音频、FreeRTOS 三任务、LVGL image 控件  
+**个人参与**：仿真环境、提示词、基础驱动（复用自 104）  
+**工作量**：把正点原子"视频播放实验"搬到本仓库的 `app/` + `bsp/` 骨架——SD 卡 MJPEG/AVI →
+libjpeg → SDRAM surface → LVGL 全屏 image，同步声音走 SAI1_A + DMA 双缓冲进 WM8978。
+libjpeg 不再直写 LCD GRAM / DMA2D，改成 RGB565 行钩子交给 LVGL 合成，叠加文字层不用自己写混合。
+
+> 当前状态：**编译级验收完成**，尚未上板。
 
 ### ESP32-S3
 
@@ -443,6 +503,19 @@ GPIO48（板载 WS2812B）由专用 LED 控制器独占，GPIO19/20（USB D-/D+�
 
 提示词：[prompter-step1.md](./204.esp32s3_touch_ebook/doc/prompter-step1.md) · 计划：[plan-4reqs.md](./204.esp32s3_touch_ebook/doc/plan-4reqs.md)
 
+#### 205 · 串口转 WiFi 模块（AT 固件）
+
+🚀 [205.esp32s3\_wifi\_trans](./205.esp32s3_wifi_trans/README.md)
+
+**AI 开发**：AT 命令解析与状态机、Wi-Fi / TCP / UDP 透传、参数持久化、上位机测试脚本  
+**个人参与**：仿真环境、提示词、AT 语法参照（ESP-AT）  
+**工作量**：把 ESP32-S3 做成标准的**串口转 WiFi 模组**——主机（MCU 或 PC）通过 UART0
+（`GPIO43`/`GPIO44`）发 AT 命令，模组负责联网、建 TCP/UDP 连接、透传收发。AT 语法对齐 ESP-AT，
+上位机脚本与文档基本可以照搬。日志走原生 USB-Serial-JTAG 口，AT 通道保持干净。
+
+固件占用：Flash Code 622 KB + Data 130 KB（app bin 865,664 B，4 MB 分区余 79%），
+DIRAM 122,770 / 341,760 = **35.9%**；`-Wall -Wextra -Werror` 下**零告警**。
+
 ### Renesas RA8D1
 
 #### 301 · RA8D1 Vision Board + LVGL
@@ -483,7 +556,7 @@ GPIO48（板载 WS2812B）由专用 LED 控制器独占，GPIO19/20（USB D-/D+�
 
 ## 技能库
 
-这 21 个项目里踩过的坑，全部提炼进了一个独立、可复用的仓库：
+这 27 个项目里踩过的坑，全部提炼进了一个独立、可复用的仓库：
 
 ### 👉 [zc110747/EmbedSkills](https://github.com/zc110747/EmbedSkills)
 
@@ -617,6 +690,12 @@ AI 做完的项目，只有在**真机上被证明**才算完成。本系列贯�
 嵌入式需要交叉编译和远程仿真，如果断开或者设备异常，就完全堵塞执行流程。  
 在实现 USB 项目时，就因为未重新枚举，卡住执行半个小时。这就需要及时的外部干预。
 
+🏷️ **烧录后外设死了，不一定是固件问题**  
+这几块 H743 板子上，调试器复位只到内核（`reset_config` 回显 `none separate`，SWD 口也没接 NRST），
+USB PHY 的状态不会被清。一次失败的枚举就能把控制器搞死，**下一次启动**会卡在 TinyUSB 的 core
+soft reset 里，日志正好停在 `tusb_init()` 返回之前。断电重启就好；重新烧录、改代码、拔插 USB 线都不行。
+碰到 USB 相关问题时，先问一句"断电了吗"。
+
 ---
 
 ## 使用 Vibe Coding 感触
@@ -634,9 +713,9 @@ Vibe Coding 真的颠覆了我的认知。点亮个 LED、调试电机、读取�
 
 ```text
 MCU-Agent/
-├── 001..013.*/              STM32H743ZIT6 项目
-├── 101..102.*/              STM32F429IGT6 项目
-├── 201..204.*/              ESP32-S3 项目
+├── 001..015.*/              STM32H743ZIT6 项目
+├── 101..106.*/              STM32F429IGT6 项目
+├── 201..205.*/              ESP32-S3 项目
 ├── 301..302.*/              Renesas RA8D1 项目
 │   ├── app|applications/    应用层
 │   ├── bsp/                 板级适配层
@@ -669,7 +748,8 @@ MCU-Agent/
 
 ## 规划
 
-- [x] 001–013、101–102、201–204、301–302 —— 21 个项目全部完成并通过真机验证
+- [x] 27 个工程项目全部编译通过 —— 001–013 · 015（H743）、101–106（F429）、201–205（ESP32-S3）、301–302（RA8D1）
+  - 每个工程的验收深度（真机验收 / 仅编译级）各自 README 中有说明
 - [x] 46 个 skill 发布至 [EmbedSkills](https://github.com/zc110747/EmbedSkills)
 - [x] README 双语化 —— 英文（默认）+ 简体中文
 - [ ] 边缘 AI 部署方向加深 —— ONNX → CMSIS-NN / RKNN 量化链路
