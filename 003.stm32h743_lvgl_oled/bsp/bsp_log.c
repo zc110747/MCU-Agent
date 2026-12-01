@@ -30,7 +30,7 @@
 /* ---------------------------------------------------------------------------
  * TX ring buffer (interrupt-driven, non-blocking)
  * ------------------------------------------------------------------------- */
-#define UART_TX_BUF_SIZE 1024U
+#define UART_TX_BUF_SIZE 4096U
 
 /* TX 环形缓冲状态：uart_write 写入、TX 中断消费 */
 typedef struct
@@ -67,31 +67,49 @@ static int uart_write(const uint8_t *data, int len)
 
     uart_tx_enable_irq();
 
-    /* CRITICAL SECTION: close the serial TX interrupt so the ISR cannot
-     * modify g_log_tx.r / g_log_tx.n while we are appending. */
+    /* CRITICAL SECTION: mask interrupts (not just the TXE enable bit) so a
+     * TXE interrupt that is already pending cannot preempt us halfway through
+     * the index update.  Only clearing UART_IT_TXE leaves a pending IRQ armed,
+     * which let the ISR re-read the same slot and emit duplicate bytes. */
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
     __HAL_UART_DISABLE_IT(&huart1, UART_IT_TXE);
 
     int written = 0;
-    while ((written < len) && (g_log_tx.n < UART_TX_BUF_SIZE))
-    {
-        g_log_tx.buf[g_log_tx.w] = data[written++];
-        g_log_tx.w              = (g_log_tx.w + 1U) % UART_TX_BUF_SIZE;
-        g_log_tx.n++;
-    }
 
-    /* If the transmitter is idle, prime the first byte. g_log_tx.active == 0
-     * guarantees TDR is empty, so writing it is safe. The ISR then drains
-     * the rest. */
-    if (!g_log_tx.active && (g_log_tx.n > 0U))
+    /* All-or-nothing append: a line that does not fit entirely is dropped
+     * whole.  Writing a prefix and discarding the rest glued the tail of one
+     * line onto the head of the next - a truncated "[CTF ] ..." followed by
+     * "[BOOT] ..." came out as "[[[BOOT]" - which is worse than losing a
+     * whole line, because the surviving text then looks corrupted. */
+    if ((uint32_t)len <= (UART_TX_BUF_SIZE - (uint32_t)g_log_tx.n))
     {
-        g_log_tx.active       = 1U;
-        huart1.Instance->TDR = g_log_tx.buf[g_log_tx.r];
-        g_log_tx.r            = (g_log_tx.r + 1U) % UART_TX_BUF_SIZE;
-        g_log_tx.n--;
+        while (written < len)
+        {
+            g_log_tx.buf[g_log_tx.w] = data[written++];
+            g_log_tx.w              = (g_log_tx.w + 1U) % UART_TX_BUF_SIZE;
+            g_log_tx.n++;
+        }
+
+        /* If the transmitter is idle, prime the first byte. g_log_tx.active == 0
+         * guarantees TDR is empty, so writing it is safe. The ISR then drains
+         * the rest. */
+        if (!g_log_tx.active && (g_log_tx.n > 0U))
+        {
+            g_log_tx.active       = 1U;
+            huart1.Instance->TDR = g_log_tx.buf[g_log_tx.r];
+            g_log_tx.r            = (g_log_tx.r + 1U) % UART_TX_BUF_SIZE;
+            g_log_tx.n--;
+        }
     }
 
     /* Re-open the serial TX interrupt; it fires once TDR is empty. */
     __HAL_UART_ENABLE_IT(&huart1, UART_IT_TXE);
+
+    if (primask == 0U)
+    {
+        __enable_irq();
+    }
 
     return written;
 }
