@@ -125,6 +125,8 @@ set(PROJECT_SRCS
   bsp/drv_sdio.c
   bsp/drv_rtc.c
   bsp/disk_interface.c
+  # bsp: non-blocking, level-filtered console on USART1 (PA9/PA10)
+  bsp/bsp_log.c
   # bsp: emWin glue - LCD/Lin driver, No-OS system layer, custom GBK font
   bsp/emWin/GUIConf.c
   bsp/emWin/GUI_X.c
