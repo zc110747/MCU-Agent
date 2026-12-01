@@ -25,7 +25,7 @@ D-Cache 保持开启且**不使用 MPU 划区**。PA0/PA1 短接即可自回环�
 ## 2. 目录结构
 
 ```
-012.stm32h743_usb_serial/
+012.stm32h743_usb_to_serial/
 ├── app/                     # 应用层（与硬件无关的桥接逻辑）
 │   ├── main.c               # 初始化 + 主循环调度
 │   ├── ringbuf.[ch]         # 无锁环形缓冲（保留 1 字节消歧，含 max_used 水位）

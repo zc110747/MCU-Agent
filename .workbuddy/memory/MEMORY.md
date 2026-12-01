@@ -57,6 +57,11 @@
   `__enable_irq()`。
 - **日志格式串自己必须带 `\r\n`**，宏不加换行。006 十五条全漏 → 真机整段糊成
   一行（旧接口时代就漏，不是加等级引入）。新增调用点先查这条。
+- **移植 bsp_log 先看工程里有没有 `huart1`**：有 CubeMX 句柄（011/003/004）
+  就用依赖外部 `huart1` 的版本，并在 `MX_USART1_UART_Init()` 之后调
+  `log_uart_init()`；没有（001/014/002）就用自包含版，在 `bsp_log_init()`
+  里自己配 GPIO + USART1。两种都要在 `stm32h7xx_it.c` 里补
+  `USART1_IRQHandler() { log_uart_tx_irq(); }`，否则缓冲满了只能发出首字节。
 - 删掉定义外设 handle 的文件（如 `drv_uart.c` 定义 `huart1`）时，
   **必须把 handle 定义搬到 `main.c`**，否则链接期才报 `undefined reference to huart1`。
 
@@ -83,7 +88,18 @@
   但仍构建当前激活 target，build_log 里照样是 `0 Error(s)` ——
   只看日志会以为成功，只看退出码会以为失败。判据：名字对 + exit 0 + 日志末行 0/0。
 - 成败以 build_log.htm 末行 `0 Error(s), 0 Warning(s)` 为准（stdout 不一定回显）。
-- 半主机验证：`fromelf --text -c Objects/*.axf | grep -c " BKPT"` 期望 0。
+- **半主机看符号表，不要数 BKPT**：`fromelf --text -s` 里有没有
+  `_sys_open/_sys_write/_sys_read` 才是判据。TinyUSB 工程常态带几十个
+  `BKPT`（`TU_ASSERT`），数它必然误判。
+- **工程目录改过名 → 两套构建都要查**：① `build/*/CMakeCache.txt` 记着旧源码
+  路径，configure 直接报 "current CMakeCache.txt directory ... is different"，
+  删掉 build 子目录重配即可；② `uvprojx` 可能是从别的工程复制来的残留
+  （012 里装的是 010 bootloader 的源集与 `.sct`），先核对 `<FilePath>` 里的
+  文件是否真实存在，再谈编译错误。
+- **改 uvprojx 的源集要连 uvoptx 一起改**，且注意 uvprojx 里每个 target
+  各有一份 `<Groups>`（014 就是 Debug/Release 两份），只改第一处会漏。
+- 014 的 target 名是 `debug`/`release`（小写），008 是 `Debug`/`Release`，
+  其余多为 `stm32h743` —— 传错时 exit 3 且**不生成日志文件**。
 - 004 工程 GCC 构建必须走 CMakePresets：`cmake --preset release` + `cmake --build --preset release`
   （直接 `cmake -S . -B build` 不会加载 arm-none-eabi 工具链，误用宿主 cc.exe 报 -mthumb 不识别）。
 
