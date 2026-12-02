@@ -1,0 +1,44 @@
+; ---------------------------------------------------------------------------
+; stm32h743.sct - scatter file for 015.stm32h743_usb_cdc_msc (Keil ARMCLANG)
+;
+; Mirrors sys_startup/stm32h743zi_flash.ld region for region, so the Keil and
+; the GCC builds describe the same memory map:
+;
+;   FLASH    0x08000000   2 MB : RESET vector table + .text + .rodata
+;   DTCMRAM  0x20000000 128 KB : .data / .bss / HEAP / STACK (core only)
+;   RAM_D1   0x24000000 512 KB : .dma_buf - DMA staging, currently unpopulated
+;
+; Why the DMA region is pinned:
+;   DTCMRAM (0x20000000) is NOT reachable by DMA1/DMA2, so any buffer a DMA
+;   engine touches has to live in AXI SRAM. bsp_sdcard.c currently runs SDMMC1
+;   in its interrupt-driven HAL mode rather than pure DMA, so .dma_buf is empty
+;   today - the region and its 32-byte alignment are kept anyway so that adding
+;   a DMA buffer later needs no linker change in either build system.
+;
+; Stack / heap: reserved by sys_startup/arm/startup_stm32h743xx.s (STACK / HEAP
+; areas). Both are ZI, so RW_IRAM1 collects them and the initial SP lands
+; inside DTCMRAM - same as _estack in the GCC linker script.
+; ---------------------------------------------------------------------------
+
+LR_IROM1 0x08000000 0x00200000
+{
+  ER_IROM1 0x08000000 0x00200000
+  {
+    *.o (RESET, +First)
+    *(InRoot$$Sections)
+    .ANY (+RO)
+  }
+
+  ; DMA staging - AXI SRAM, bus-master reachable, never zeroed.
+  RW_DMA_BUF 0x24000000 UNINIT
+  {
+    *(.dma_buf)
+    *(.dma_buf*)
+  }
+
+  ; Core data, BSS, heap and stack: DTCM (zero-wait-state, core only).
+  RW_IRAM1 0x20000000 0x00020000
+  {
+    .ANY (+RW +ZI)
+  }
+}

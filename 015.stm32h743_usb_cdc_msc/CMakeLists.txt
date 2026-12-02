@@ -62,6 +62,8 @@ set(HAL_SOURCES
   ${HAL_DIR}/Src/stm32h7xx_hal_gpio.c
   ${HAL_DIR}/Src/stm32h7xx_hal_pwr.c
   ${HAL_DIR}/Src/stm32h7xx_hal_pwr_ex.c
+  ${HAL_DIR}/Src/stm32h7xx_hal_dma.c
+  ${HAL_DIR}/Src/stm32h7xx_hal_dma_ex.c
   ${HAL_DIR}/Src/stm32h7xx_hal_uart.c
   ${HAL_DIR}/Src/stm32h7xx_hal_uart_ex.c
   ${HAL_DIR}/Src/stm32h7xx_hal_pcd.c

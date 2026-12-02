@@ -133,6 +133,9 @@ SD 卡内部已经有控制器负责磨损均衡、坏块重映射与 ECC，对�
 | `bsp/diskio.c` | FatFs 磁盘接口（读写/容量/块大小/时间戳） |
 | `bsp/usbd_conf.c/.h` | PCD MSP、LL 回调、类实例静态池、PHY 时钟修复 |
 | `third_party/STM32_USB_Device_Library/` | ST USB 设备库（Core + CDC + MSC + CompositeBuilder） |
+| `MDK-ARM/stm32h743.uvprojx` | Keil MDK 工程（ARMCLANG，单 target `stm32h743`），源集与 CMake 严格对齐 |
+| `MDK-ARM/stm32h743.sct` | Keil 散列文件：FLASH 2 MB + DTCM 数据/栈 + RAM_D1 `.dma_buf`（UNINIT） |
+| `MDK-ARM/mdk_target.c` | ARMCLANG 半主机抑制（`__use_no_semihosting` / `__ARM_use_no_argv`） |
 | `tools/verify_usb.py` | 端到端验证脚本（U 盘读写 + 目录 + 串口回环，给 PASS/FAIL 计数） |
 | `tools/bench_usb.py` | 吞吐基准：顺序写/无缓存顺序读/4 KiB 随机改写/串口满载下的写 |
 | `docs/st_usb_msc_sync_cache.patch` | 给 ST MSC 类补 `SYNCHRONIZE CACHE`（0x35/0x91）的补丁 |
@@ -161,6 +164,33 @@ cmake --preset release    && cmake --build --preset release   # build/release/
 > `.bss` 的大头：MSC 类句柄 8 324 B（含 `MSC_BOT_Data[8192]`）、
 > VCOM 接收环缓 8 192 B、FatFs 对象、UART 日志环缓 1 KB。
 
+### 6.1 Keil MDK-ARM（ARMCLANG 后端）
+
+与 GCC 并存的一套工程，源集、包含路径、宏定义与 `CMakeLists.txt` **逐项对齐**：
+
+```text
+UV4 -r MDK-ARM\stm32h743.uvprojx -t stm32h743 -o build_log.htm
+```
+
+```bat
+:: 或者直接双击打开工程，或用命令行静默构建
+UV4.exe -b -j0 MDK-ARM\stm32h743.uvprojx -t stm32h743 -o build_log.htm
+```
+
+- target 名是 `stm32h743`（不是 Debug/Release），传错名字 UV4 会返回 3 且不写日志文件。
+- 源集分 6 组 48 个文件：`Application/Startup`(2)、`Application/User`(10，含 `mdk_target.c`)、
+  `Bsp`(8)、`Middlewares/FatFs`(3)、`Middlewares/ST USB Device`(9)、`Drivers/STM32H7xx_HAL_Driver`(18)。
+- **`app/syscalls.c` 不在 Keil 侧**：它是 newlib/GCC 专用垫片，ARMCLANG 自带堆管理，
+  加进去必报 `_sbrk` 未定义。GCC 侧保留，两套源集在这里是**有意不一致**。
+- `stm32h743.sct` 与 `sys_startup/stm32h743zi_flash.ld` 描述同一张内存图：FLASH 2 MB、
+  DTCMRAM 存数据/栈/堆、RAM_D1 留 `.dma_buf`（UNINIT、32 B 对齐，当前为空但保留）。
+- `mdk_target.c` 提供半主机抑制。判据是符号表里没有 `_sys_open/_sys_write`，
+  **不要数 BKPT**（C 库和断言都可能带）。
+
+验收：`Objects\stm32h743.axf`，`text 59 700 / data 224 / bss 40 928`，
+`0 Error(s), 0 Warning(s)`；烧这条 hex 到板上跑到与 GCC 版相同的日志
+（SD 30 560 MiB、`write/read 8KB verify -> PASS`、`[USB ] ready`）。
+
 ---
 
 ## 7. 验证状态（实机）
@@ -171,6 +201,8 @@ cmake --preset release    && cmake --build --preset release   # build/release/
 | 项目 | 方式 | 结果 |
 |---|---|---|
 | 构建零警告 | Debug + Release 全量重建 | ✅ 0 warning / 0 error |
+| Keil 后端构建 | `UV4 -r` 全量重建（target `stm32h743`） | ✅ `0 Error(s), 0 Warning(s)`，text 59 700 / data 224 / bss 40 928 |
+| Keil 产物上板 | 烧 `MDK-ARM/Objects/stm32h743.hex` | ✅ 日志与 GCC 版一致：SD 30 560 MiB、`8KB verify -> PASS`、`[USB ] ready` |
 | SD 卡识别 | 串口日志 + SWD 读 `s_info` | ✅ SDHC/SDXC，62 586 880 扇区 / 30 560 MiB，识别 10 ms |
 | FatFs 挂载 | 串口日志（卡内已有 FAT32） | ✅ `mount 0: -> OK`，16 KB 簇，剩余 30 495 MiB |
 | 自检（8 KB 写读校验） | 每次上电执行 | ✅ PASS，49 ms |
