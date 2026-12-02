@@ -90,7 +90,7 @@
 | 011 | [emWin + FreeRTOS 信息面板](./011.stm32h743_freertos_emwin/README.md)     | STemWin + FreeRTOS        | ST7789 SPI6、GBK 点阵字库           |
 | 012 | [USB CDC ↔ UART4 高可靠桥接](./012.stm32h743_usb_to_serial/README.md)      | TinyUSB + DMA             | 环形缓冲、硬件流控、无 RTOS               |
 | 013 | [软件 UART（GPIO + Timer + DMA）](./013.stm32h743_virtual_uart/README.md) | TIM + DMA + EXTI          | 完全不用 USART 外设；3 小时长稳           |
-| 015 | [SD 卡虚拟 U 盘（MSC + CDC）](./015.stm32h743_usb_cdc_msc/README.md)      | ST USB 库 + FatFs          | 用 ST 官方 USB 栈（非 TinyUSB）做复合设备  |
+| 015 | [SD 卡虚拟 U 盘（MSC + CDC）](./015.stm32h743_usb_cdc_msc/README.md)      | ST USB 库 + FatFs          | 用 ST 官方 USB 栈（非 TinyUSB）做复合设备，GCC + Keil 双构 |
 
 ### STM32F429IGT6
 
@@ -373,6 +373,9 @@ SVD 外设寄存器视图已就绪。
 **工作量**：同一根 USB 线同时提供**大容量存储（microSD 卡上的 FAT32 卷）**与**虚拟串口（CDC 回环）**，
 用的是 **ST 官方 USB Device 库**而不是 TinyUSB。上电流程与参考工程一致：存储就绪 → 挂 FatFs →
 无文件系统则格式化 → 自检 → 启动 USB。引脚按 `LXB743ZI-P1` 原理图逐个核对后才动手。
+
+两套构建后端都在仓库里并且保持同步：**GCC**（arm-none-eabi + CMake + Ninja）与
+**Keil MDK-ARM**（ARMCLANG，`MDK-ARM/stm32h743.uvprojx`，单 target `stm32h743`）。
 
 ### STM32F429IGT6
 

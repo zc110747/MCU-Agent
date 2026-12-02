@@ -94,7 +94,7 @@ Legend: ✅ complete and hardware-verified · 🚧 in progress
 | 011 | [emWin + FreeRTOS information panel](./011.stm32h743_freertos_emwin/README.md) | STemWin + FreeRTOS | ST7789 SPI6, GBK dot-matrix fonts |
 | 012 | [USB CDC ↔ UART4 high-reliability bridge](./012.stm32h743_usb_to_serial/README.md) | TinyUSB + DMA | Ring buffer, hardware flow control, no RTOS |
 | 013 | [Software UART (GPIO + Timer + DMA)](./013.stm32h743_virtual_uart/README.md) | TIM + DMA + EXTI | No USART peripheral used at all; 3-hour soak test |
-| 015 | [SD-card virtual drive (MSC + CDC)](./015.stm32h743_usb_cdc_msc/README.md) | ST USB Device lib + FatFs | Composite device on the official ST stack, not TinyUSB |
+| 015 | [SD-card virtual drive (MSC + CDC)](./015.stm32h743_usb_cdc_msc/README.md) | ST USB Device lib + FatFs | Composite device on the official ST stack, not TinyUSB; GCC + Keil |
 
 ### STM32F429IGT6
 
@@ -406,6 +406,9 @@ Prompt: [prompter.md](./010.stm32h743_boot/docs/prompter.md)
 COM port (CDC loopback)**, using ST's own USB Device library rather than TinyUSB. The power-on sequence is
 unchanged from the reference: storage ready → mount FatFs → format when no filesystem → self-test → start USB.
 Every pin was checked against `LXB743ZI-P1` schematic before the port.
+
+Both build back-ends ship in the project and stay in sync: **GCC** (arm-none-eabi + CMake + Ninja) and
+**Keil MDK-ARM** (ARMCLANG, `MDK-ARM/stm32h743.uvprojx`, single target `stm32h743`).
 
 ### STM32F429IGT6
 
