@@ -108,6 +108,10 @@
   删掉 build 子目录重配即可；② `uvprojx` 可能是从别的工程复制来的残留
   （012 里装的是 010 bootloader 的源集与 `.sct`），先核对 `<FilePath>` 里的
   文件是否真实存在，再谈编译错误。
+- **"GCC 能过" ≠ "ARMCLANG 能过"**：GCC 的 `-ffunction-sections + --gc-sections`
+  会把没人调用的 HAL 函数整段丢掉，未定义引用随之消失；armlink 的 unused-section
+  消除力度不同，会报 `L6218E: Undefined symbol`（015 就是漏了 `hal_dma.c`
+  → `HAL_DMA_Start_IT`）。按需引入的 HAL 清单要**两侧各建一次**才算验过。
 - **改 uvprojx 的源集要连 uvoptx 一起改**，且注意 uvprojx 里每个 target
   各有一份 `<Groups>`（014 就是 Debug/Release 两份），只改第一处会漏。
 - 014 的 target 名是 `debug`/`release`（小写），008 是 `Debug`/`Release`，
