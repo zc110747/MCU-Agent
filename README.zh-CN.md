@@ -10,7 +10,7 @@
 > 构建、烧录、调试与自我迭代，并在真机上完成验收。
 
 <p>  
-  <img alt="projects" src="https://img.shields.io/badge/projects-21-2b6cb0">  
+  <img alt="projects" src="https://img.shields.io/badge/projects-28-2b6cb0">  
   <img alt="skills" src="https://img.shields.io/badge/curated%20skills-46-2f855a">  
   <img alt="platform" src="https://img.shields.io/badge/platform-STM32%20%7C%20ESP32%20%7C%20RA8D1%20%7C%20Zephyr-c05621">  
   <img alt="toolchain" src="https://img.shields.io/badge/toolchain-arm--none--eabi--gcc%20%7C%20CMake%20%7C%20Ninja%20%7C%20OpenOCD-4a5568">  
@@ -20,8 +20,9 @@
 前端和桌面端程序已经可以大幅度被 AI 取代。嵌入式看起来有壁垒——交叉编译、硬件点亮、实时约束；  
 但作为**固定的知识**，它其实也没有壁垒，一旦写成 Agent 能直接执行的作业规程，壁垒就不成立了。
 
-本仓库是这件事的实证：**21 个完整单片机项目**，全部由 AI Agent 走通完整闭环——  
-搭骨架 → 实现 → 双构零警告 → 烧录 → 真机验证 → 回归脚本。
+本仓库是这件事的实证：**28 个完整单片机项目**，全部由 AI Agent 走通完整闭环——  
+搭骨架 → 实现 → 双构零警告 → 烧录 → 真机验证 → 回归脚本。本仓库最近一次全量编译复验中，  
+每个工程都重新编译过（见[构建验证](#构建验证)），同时维护 GCC 与 Keil/MDK-ARM 两套严格对齐的源集。
 
 ---
 
@@ -42,6 +43,7 @@
 - [硬件平台](#硬件平台)
 - [项目总览](#项目总览)
 - [快速开始](#快速开始)
+- [构建验证](#构建验证)
 - [项目详情](#项目详情)
   - [STM32H743ZIT6](#stm32h743zit6-1)
   - [STM32F429IGT6](#stm32f429igt6-1)
@@ -90,6 +92,7 @@
 | 011 | [emWin + FreeRTOS 信息面板](./011.stm32h743_freertos_emwin/README.md)     | STemWin + FreeRTOS        | ST7789 SPI6、GBK 点阵字库           |
 | 012 | [USB CDC ↔ UART4 高可靠桥接](./012.stm32h743_usb_to_serial/README.md)      | TinyUSB + DMA             | 环形缓冲、硬件流控、无 RTOS               |
 | 013 | [软件 UART（GPIO + Timer + DMA）](./013.stm32h743_virtual_uart/README.md) | TIM + DMA + EXTI          | 完全不用 USART 外设；3 小时长稳           |
+| 014 | [OV5640 运动感应 HID 鼠标](./014.stm32h743_mouse/README.md)            | TinyUSB HID + DCMI + SAD   | 摄像头运动 → 光标，UART 命令集；GCC + Keil 双构      |
 | 015 | [SD 卡虚拟 U 盘（MSC + CDC）](./015.stm32h743_usb_cdc_msc/README.md)      | ST USB 库 + FatFs          | 用 ST 官方 USB 栈（非 TinyUSB）做复合设备，GCC + Keil 双构 |
 
 ### STM32F429IGT6
@@ -101,7 +104,7 @@
 | 103 | [Zephyr HTTP 服务器](./103.stm32f429_zephyr/README.md)                     | Zephyr 3.7          | LAN8720A、32 MB SDRAM 堆、网页控制灯与蜂鸣器        |
 | 104 | [音乐播放器（WAV / MP3 → WM8978）](./104.stm32f429_music/README.md)         | FreeRTOS + LVGL + FatFs | SAI1_A + DMA 双缓冲，USB MSC 拷歌          |
 | 105 | [USB 触摸板鼠标](./105.stm32f429_touchpad/README.md)                        | TinyUSB HID + LVGL 8.3 | GT911 + NT35510 480×800，三玻璃键 + 滚轮条     |
-| 106 | [MJPEG 视频播放器](./106.stm32h429_video/README.md)                       | FreeRTOS + LVGL + libjpeg | SD 卡 MJPEG/AVI，行钩子解码进 LVGL image  |
+| 106 | [MJPEG 视频播放器](./106.stm32f429_video/README.md)                       | FreeRTOS + LVGL + libjpeg | SD 卡 MJPEG/AVI，行钩子解码进 LVGL image  |
 
 ### ESP32-S3
 
@@ -180,6 +183,31 @@ SVD 外设寄存器视图已就绪。
 
 > Zephyr（009）路径不同：`python -m west build -b <board>/<soc> -d build -s .`  
 > 多数项目附带 `build_oneclick.bat`，可一次性完成 configure + build + flash。
+
+---
+
+## 构建验证
+
+2026-12-07 对 `project.list` 中**全部 28 个索引工程**做了一次全量重新编译。每个工程走各自的快捷入口；
+其中 18 个带 Keil MDK-ARM 工程的还额外用 ARMCLANG 构建了一遍。两套工具链均通过。
+
+| 范围 | 入口 | 结果 |
+|---|---|---|
+| 全部 28 个工程 · GCC | 各工程 `build_oneclick.bat`，无脚本的用 `cmake`/`west`/`arduino-cli`/`idf.py` | ✅ 28 / 28 编译通过 |
+| 18 个带 `MDK-ARM/*.uvprojx` 的工程 · Keil MDK-ARM（ARMCLANG 6.14） | `UV4.exe -b -j0 <proj>.uvprojx -t <target>` | ✅ 18 / 18，0 Error / 0 Warning |
+
+复现时要注意的几点：
+
+- **105** 默认流程是「编译 + 烧录 + 运行」。没接板子时 OpenOCD 步骤会失败（`target voltage ≈ 0.014 V`）；
+  只编译请用 `build_oneclick.bat build`。编译本身是干净的（0 warning）。
+- **106 / 203 / 301 / 302** 根目录没有 `build_oneclick.bat`，分别用原生命令：`cmake -S . -B build`/`build_rel`、
+  `build.sh`（ESP-IDF v6.1）、`tools/build/build.bat`（RA8D1）。
+- **双工具链源集对齐：** 凡同时有两套工程的，Keil 源集与 CMake 严格对齐。`Core/Src/syscalls.c` 是 GCC/newlib
+  专用，Keil 侧排除；`MDK-ARM/mdk_target.c` 提供 ARMCLANG 半主机抑制，**绝不能删**。
+- **302** 链接时有一条无害的 newlib 提示（`_open is not implemented`），那是链接器 note 而非编译警告，ELF 正常产出。
+
+编译成功仅代表**编译级验收**；除非工程 README 另有真机记录，否则不要等同于硬件验证。
+103、106、014 明确标注为编译级，其余工程在各自 README 中单独说明硬件状态。
 
 ---
 
@@ -364,6 +392,19 @@ SVD 外设寄存器视图已就绪。
    （1,728,000 / 1,728,000 B，0 处不匹配，恰好 960 B/s = 9600/10），外加错误波特率注入  
    → **24/24 全过**
 
+#### 014 · OV5640 运动感应 HID 鼠标
+
+🚀 [014.stm32h743\_mouse](./014.stm32h743_mouse/README.md)
+
+**Agent 完成：** SAD 块匹配运动估计、带按键边沿 FIFO 的滤波鼠标累加器、HID 报告生成、UART 命令集
+
+**人工输入：** 仿真环境、提示词、继承 002 的摄像头接线
+
+**成果：** OV5640（400×300 YUV422，8-bit DVP）变成一只**免驱 USB 鼠标**——DCMI 裁剪到 160×120，
+SAD 块匹配得到运动向量，经滤波累加器发出标准 4 字节 HID 报告。`app/main.c` 只负责调度，
+算法与外设决策各自独立成模块；无主机时可用 UART 命令集（`STATUS`/`MOVE`/`WHEEL`/`BUTTON`…）注入输入、读回状态。
+GCC 与 Keil MDK-ARM 双构通过，属**编译级验收**（未做真机手势回归）。
+
 #### 015 · SD 卡虚拟 U 盘（MSC + CDC 复合设备）
 
 🚀 [015.stm32h743\_usb\_cdc\_msc](./015.stm32h743_usb_cdc_msc/README.md)
@@ -445,7 +486,7 @@ WAV/MP3 经 WM8978 播放，屏幕显示曲名 / 进度 / 时间 / 目录文件�
 
 #### 106 · MJPEG 视频播放器
 
-🚀 [106.stm32h429\_video](./106.stm32h429_video/README.md)
+🚀 [106.stm32f429\_video](./106.stm32f429_video/README.md)
 
 **AI 开发**：工程骨架、libjpeg 行钩子接入、SAI1_A + DMA 音频、FreeRTOS 三任务、LVGL image 控件  
 **个人参与**：仿真环境、提示词、基础驱动（复用自 104）  
@@ -559,7 +600,7 @@ DIRAM 122,770 / 341,760 = **35.9%**；`-Wall -Wextra -Werror` 下**零告警**�
 
 ## 技能库
 
-这 27 个项目里踩过的坑，全部提炼进了一个独立、可复用的仓库：
+这 28 个项目里踩过的坑，全部提炼进了一个独立、可复用的仓库：
 
 ### 👉 [zc110747/EmbedSkills](https://github.com/zc110747/EmbedSkills)
 
@@ -751,7 +792,7 @@ MCU-Agent/
 
 ## 规划
 
-- [x] 27 个工程项目全部编译通过 —— 001–013 · 015（H743）、101–106（F429）、201–205（ESP32-S3）、301–302（RA8D1）
+- [x] 28 个工程项目全部编译通过 —— 001–015（H743）、101–106（F429）、201–205（ESP32-S3）、301–302（RA8D1）
   - 每个工程的验收深度（真机验收 / 仅编译级）各自 README 中有说明
 - [x] 46 个 skill 发布至 [EmbedSkills](https://github.com/zc110747/EmbedSkills)
 - [x] README 双语化 —— 英文（默认）+ 简体中文

@@ -43,11 +43,8 @@ struct __FILE
  * Declaring it as a global data object both satisfies the reference and keeps
  * _sys_command_string (which contains a BKPT) out of the image.
  */
-#if !defined(__OPTIMIZE__)
 __asm(".global __use_no_semihosting");
-
-__asm(".global __ARM_use_no_argv");
-#endif
+int __ARM_use_no_argv = 0;
 
 #endif
 

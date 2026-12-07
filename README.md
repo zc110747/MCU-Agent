@@ -10,7 +10,7 @@
 > bare-metal targets with `arm-none-eabi-gcc + CMake + Ninja + OpenOCD`, then verify on hardware.
 
 <p>
-  <img alt="projects" src="https://img.shields.io/badge/projects-21-2b6cb0">
+  <img alt="projects" src="https://img.shields.io/badge/projects-28-2b6cb0">
   <img alt="skills" src="https://img.shields.io/badge/curated%20skills-46-2f855a">
   <img alt="platform" src="https://img.shields.io/badge/platform-STM32%20%7C%20ESP32%20%7C%20RA8D1%20%7C%20Zephyr-c05621">
   <img alt="toolchain" src="https://img.shields.io/badge/toolchain-arm--none--eabi--gcc%20%7C%20CMake%20%7C%20Ninja%20%7C%20OpenOCD-4a5568">
@@ -22,9 +22,11 @@ Embedded used to look protected by its barrier — cross-compilation, hardware b
 constraints. In practice that knowledge is **fixed**, and once it is written down as an agent's
 operating procedure, the barrier stops being a barrier.
 
-This repository is the working proof: **21 complete MCU projects**, all driven by an AI agent
+This repository is the working proof: **28 complete MCU projects**, all driven by an AI agent
 through the full loop — scaffold → implement → dual-configuration zero-warning build → flash →
-on-target verification → regression script.
+on-target verification → regression script. Every project was re-compiled in this repository's
+latest full-suite check (see [Build verification](#build-verification)); GCC and Keil/MDK-ARM
+source sets are kept strictly aligned.
 
 ---
 
@@ -46,6 +48,7 @@ you can just restart:
 - [Hardware](#hardware)
 - [Project matrix](#project-matrix)
 - [Quick start](#quick-start)
+- [Build verification](#build-verification)
 - [Project gallery](#project-gallery)
   - [STM32H743ZIT6](#stm32h743zit6)
   - [STM32F429IGT6](#stm32f429igt6)
@@ -94,6 +97,7 @@ Legend: ✅ complete and hardware-verified · 🚧 in progress
 | 011 | [emWin + FreeRTOS information panel](./011.stm32h743_freertos_emwin/README.md) | STemWin + FreeRTOS | ST7789 SPI6, GBK dot-matrix fonts |
 | 012 | [USB CDC ↔ UART4 high-reliability bridge](./012.stm32h743_usb_to_serial/README.md) | TinyUSB + DMA | Ring buffer, hardware flow control, no RTOS |
 | 013 | [Software UART (GPIO + Timer + DMA)](./013.stm32h743_virtual_uart/README.md) | TIM + DMA + EXTI | No USART peripheral used at all; 3-hour soak test |
+| 014 | [OV5640 motion-sensing HID mouse](./014.stm32h743_mouse/README.md) | TinyUSB HID + DCMI + SAD | Camera motion → cursor, UART command set; GCC + Keil |
 | 015 | [SD-card virtual drive (MSC + CDC)](./015.stm32h743_usb_cdc_msc/README.md) | ST USB Device lib + FatFs | Composite device on the official ST stack, not TinyUSB; GCC + Keil |
 
 ### STM32F429IGT6
@@ -105,7 +109,7 @@ Legend: ✅ complete and hardware-verified · 🚧 in progress
 | 103 | [Zephyr HTTP server](./103.stm32f429_zephyr/README.md) | Zephyr 3.7 | LAN8720A, 32 MB SDRAM heap, web-controlled LED + buzzer |
 | 104 | [Music player (WAV / MP3 → WM8978)](./104.stm32f429_music/README.md) | FreeRTOS + LVGL + FatFs | SAI1_A + DMA double buffer, USB MSC song transfer |
 | 105 | [USB touchpad mouse](./105.stm32f429_touchpad/README.md) | TinyUSB HID + LVGL 8.3 | GT911 + NT35510 480×800, 3 glass buttons + scroll bar |
-| 106 | [MJPEG video player](./106.stm32h429_video/README.md) | FreeRTOS + LVGL + libjpeg | SD-card MJPEG/AVI, row-hook decode into an LVGL image |
+| 106 | [MJPEG video player](./106.stm32f429_video/README.md) | FreeRTOS + LVGL + libjpeg | SD-card MJPEG/AVI, row-hook decode into an LVGL image |
 
 ### ESP32-S3
 
@@ -190,6 +194,35 @@ resets to `entry()` and stops with the SVD peripheral view already loaded.
 
 > Zephyr (009) uses a different path: `python -m west build -b <board>/<soc> -d build -s .`
 > A `build_oneclick.bat` is provided in most projects for a one-shot configure + build + flash.
+
+---
+
+## Build verification
+
+A full-suite rebuild was run on **all 28 indexed projects** (`project.list`) on 2026-12-07. Each project was
+compiled through its own one-shot entry point; the 18 projects carrying a Keil MDK-ARM workspace were also
+built with ARMCLANG. Both toolchains passed.
+
+| Scope | Entry point | Result |
+|---|---|---|
+| All 28 projects · GCC | per-project `build_oneclick.bat`, or `cmake`/`west`/`arduino-cli`/`idf.py` where no script exists | ✅ 28 / 28 build |
+| 18 projects with `MDK-ARM/*.uvprojx` · Keil MDK-ARM (ARMCLANG 6.14) | `UV4.exe -b -j0 <proj>.uvprojx -t <target>` | ✅ 18 / 18, 0 Error / 0 Warning |
+
+Notes that matter when reproducing this:
+
+- **105** defaults to build + flash + run. With no board attached its OpenOCD step fails (`target voltage
+  ~0.014 V`); use `build_oneclick.bat build` for a board-free compile. The compile itself is clean (0 warnings).
+- **106 / 203 / 301 / 302** have no `build_oneclick.bat` at the project root. Use, respectively: raw
+  `cmake -S . -B build`/`build_rel`, `build.sh` (ESP-IDF v6.1), and `tools/build/build.bat` (RA8D1).
+- **Dual toolchain:** Keil source sets are kept aligned with CMake on every project that has both. `Core/Src/syscalls.c`
+  is GCC/newlib-only and is excluded from the Keil project; `MDK-ARM/mdk_target.c` supplies semihosting
+  suppression for ARMCLANG and must not be deleted.
+- **302** links with one harmless newlib note (`_open is not implemented`); it is a linker note, not a compile
+  warning, and the ELF is produced normally.
+
+A successful build is **compile-level acceptance only** unless the project's own README records on-target
+verification. Projects 103, 106 and 014 are explicitly compile-level; the rest document their hardware
+status individually.
 
 ---
 
@@ -394,6 +427,20 @@ Prompt: [prompter.md](./010.stm32h743_boot/docs/prompter.md)
    (1,728,000 / 1,728,000 bytes, 0 mismatches, exactly 960 B/s = 9600/10), plus baud-rate fault injection
    → **24/24 cases passed**
 
+#### 014 · OV5640 motion-sensing HID mouse
+
+🚀 [014.stm32h743_mouse](./014.stm32h743_mouse/README.md)
+
+**Agent-built:** SAD block-matching motion estimator, filtered mouse accumulator with button edge FIFO, HID report builder, UART command set
+
+**Human input:** simulation environment, prompt, camera pin wiring inherited from 002
+
+**Work:** the OV5640 (400×300 YUV422 over 8-bit DVP) becomes a **driverless USB mouse**: DCMI crops to
+160×120, SAD block matching produces a motion vector, and a filtered accumulator emits standard 4-byte HID
+reports. `app/main.c` only schedules — every algorithm/peripheral decision lives in its own module. A UART
+command set (`STATUS`/`MOVE`/`WHEEL`/`BUTTON`…) injects input and reads state when no host is attached.
+Builds clean under both GCC and Keil MDK-ARM; **compile-level acceptance** (no hardware gesture regression).
+
 #### 015 · SD-card virtual drive (MSC + CDC)
 
 🚀 [015.stm32h743_usb_cdc_msc](./015.stm32h743_usb_cdc_msc/README.md)
@@ -488,7 +535,7 @@ entirely on the microSD card.
 
 #### 106 · MJPEG video player
 
-🚀 [106.stm32h429_video](./106.stm32h429_video/README.md)
+🚀 [106.stm32f429_video](./106.stm32f429_video/README.md)
 
 **Agent-built:** scaffold, libjpeg row-hook integration, SAI1_A + DMA audio, FreeRTOS three-task layout, LVGL image widget
 
@@ -629,7 +676,7 @@ the emulator — the console is the controller, decoded into a lock-free joypad 
 
 ## Curated skills
 
-Everything learned across these 27 projects is distilled into a separate, reusable repository:
+Everything learned across these 28 projects is distilled into a separate, reusable repository:
 
 ### 👉 [zc110747/EmbedSkills](https://github.com/zc110747/EmbedSkills)
 
@@ -809,7 +856,7 @@ Reversed dependencies are not allowed.
 
 ## Roadmap
 
-- [x] 27 indexed projects, all building clean — 001–013 · 015 (H743), 101–106 (F429), 201–205 (ESP32-S3), 301–302 (RA8D1)
+- [x] 28 indexed projects, all building clean — 001–015 (H743), 101–106 (F429), 201–205 (ESP32-S3), 301–302 (RA8D1)
   - per-project verification status (hardware-verified vs compile-level) is documented in each project README
 - [x] 46 curated skills published in [EmbedSkills](https://github.com/zc110747/EmbedSkills)
 - [x] Bilingual README — English (default) + Simplified Chinese
