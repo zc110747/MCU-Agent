@@ -14,7 +14,7 @@
 |---|---|---|
 | LED0 / LED1 | PB1 / PB0 | 低电平点亮 |
 | 调试串口 USART1 | PA9 (TX) / PA10 (RX) | 115200 8N1，AF7 |
-| SAI1_A I2S | PE2 MCLK_A, PE3 SD_A, PE4 FS_A, PE5 SCK_A, PE6 SD_B | AF6，master TX |
+| SAI1_A I2S | PE2 MCLK_A, PE3 SD_B, PE4 FS_A, PE5 SCK_A, PE6 SD_A | AF6，master TX（发送走 SD_A = PE6） |
 | WM8978 控制 | PH4 (SCL) / PH5 (SDA) | 位操作 I2C，~250 kHz |
 | SDIO microSD | PC8..PC11 D0..D3, PC12 CK, PD2 CMD | AF12，4-bit，**读走 DMA2 Stream6**，写轮询 |
 | USB OTG FS | PA11 (DM) / PA12 (DP) | AF10，**Device 模式**，做虚拟 U 盘（12 Mbit/s） |

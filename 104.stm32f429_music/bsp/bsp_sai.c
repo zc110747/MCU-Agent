@@ -87,8 +87,8 @@ void HAL_SAI_MspInit(SAI_HandleTypeDef *hsai)
     __HAL_RCC_SAI1_CLK_ENABLE();
     __HAL_RCC_GPIOE_CLK_ENABLE();
 
-    /* PE2 = MCLK_A, PE3 = SD_A, PE4 = FS_A, PE5 = SCK_A, PE6 = SD_B (unused but
-     * muxed so the pin is not left floating in analog mode). */
+    /* PE2 = MCLK_A, PE3 = SD_B, PE4 = FS_A, PE5 = SCK_A, PE6 = SD_A.
+     * Block A transmits on SD_A; SD_B is muxed only so PE3 is not left floating. */
     gpio.Pin       = GPIO_PIN_2 | GPIO_PIN_3 | GPIO_PIN_4 | GPIO_PIN_5 | GPIO_PIN_6;
     gpio.Mode      = GPIO_MODE_AF_PP;
     gpio.Pull      = GPIO_PULLUP;
